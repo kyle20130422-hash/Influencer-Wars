@@ -83,7 +83,7 @@
     const sb = getClient();
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: location.origin }
+      options: { redirectTo: location.href }
     });
     if (error) throw error;
   }
