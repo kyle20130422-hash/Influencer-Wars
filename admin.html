@@ -55,7 +55,7 @@
           <label class="span-two">卡池說明<textarea id="poolDescription" maxlength="4000" rows="3" placeholder="所有玩家都看得到"></textarea></label>
           <label>開始時間<input id="poolStarts" type="datetime-local" required></label>
           <label>結束時間<input id="poolEnds" type="datetime-local" required></label>
-          <label class="span-two">卡池角色<div id="poolCharacterPicker" class="checkbox-picker"><span class="muted">正在載入角色名單……</span></div></label>
+          <label class="span-two">卡池角色（勾選加入，可複選）<div id="poolCharacterPicker" class="checkbox-picker"><span class="muted">正在載入角色名單……</span></div><small class="field-hint">只有勾選的角色會加入此卡池；所有入選角色的抽中機率完全平均，不設稀有度或額外權重。</small></label>
           <label class="span-two">管理員備註<textarea id="poolNote" maxlength="4000" rows="2" placeholder="只有管理員能查看，玩家端不會取得這份資料"></textarea></label>
           <div class="form-actions span-two"><button class="primary" id="savePoolButton" type="submit">新增卡池</button><button id="cancelPoolEdit" class="soft-button hidden" type="button">取消編輯</button></div>
         </form>
