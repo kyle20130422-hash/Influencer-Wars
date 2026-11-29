@@ -32,11 +32,11 @@
       <p id="adminStatus" class="admin-warning">正在載入雲端資料……</p>
 
       <section class="admin-section-card">
-        <div class="section-heading"><h2 id="eventFormHeading">活動管理</h2><small>玩家可見主題、說明、獎勵與期限</small></div>
+        <div class="section-heading"><h2 id="eventFormHeading">活動管理</h2><small>玩家可見主題、說明、小奇點獎勵與期限</small></div><p class="field-hint">活動獎勵固定發放小奇點；玩家須在活動期間登入 Google 帳號，每個活動限領一次。</p>
         <form id="eventForm" class="admin-form-grid">
           <input id="eventId" type="hidden">
           <label>活動主題<input id="eventTitle" maxlength="120" required placeholder="輸入活動主題"></label>
-          <label>活動獎勵<input id="eventReward" maxlength="500" placeholder="例如：小奇點 200、限定紀念獎勵"></label>
+          <label>活動獎勵（小奇點）<input id="eventReward" type="number" min="0" max="1000000" step="1" required value="200" placeholder="輸入小奇點數量"></label>
           <label class="span-two">活動說明<textarea id="eventDescription" maxlength="4000" rows="3" placeholder="所有玩家都看得到"></textarea></label>
           <label>開始時間<input id="eventStarts" type="datetime-local" required></label>
           <label>結束時間<input id="eventEnds" type="datetime-local" required></label>
