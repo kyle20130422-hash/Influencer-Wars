@@ -138,7 +138,7 @@ window.GameMeta = (() => {
     persist();
     return { reward, balance: profile.currency, totalClears: profile.totalClears };
   }
-  function claimEvent(eventId) {
+  function creditEventReward(eventId, amount) {\n    const id = String(eventId);\n    if (profile.claimedEvents.includes(id)) return { ok:false, message:'這個活動獎勵已領取。' };\n    const reward = Math.max(0, Math.min(1000000, Math.floor(Number(amount) || 0)));\n    profile.currency += reward; profile.claimedEvents.push(id); persist();\n    return { ok:true, reward, balance:profile.currency, message:`已領取 ${reward} 小奇點！` };\n  }\n  function claimEvent(eventId) {
     const event = activeEvents().find(e => e.id === eventId);
     if (!event || Number(event.goalClears) <= 0) return { ok: false, message: '此活動沒有可領取的通關獎勵。' };
     if (profile.claimedEvents.includes(eventId)) return { ok: false, message: '這個活動獎勵已領取。' };
@@ -232,5 +232,5 @@ window.GameMeta = (() => {
     return { ok: true, results, cost, balance: profile.currency };
   }
   normalize();
-  return { getProfile, getContent, setRemotePools, activePools, activeEvents, saveClearReward, recordClear, claimEvent, addCard, updateCard, deleteCard, addPool, updatePool, deletePool, addEvent, updateEvent, deleteEvent, draw, persist };
+  return { getProfile, getContent, setRemotePools, activePools, activeEvents, saveClearReward, recordClear, claimEvent, creditEventReward, addCard, updateCard, deleteCard, addPool, updatePool, deletePool, addEvent, updateEvent, deleteEvent, draw, persist };
 })();
