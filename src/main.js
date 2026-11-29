@@ -123,7 +123,14 @@
       const title=createEl('h3','',event.title),desc=createEl('p','',event.description||'活動內容尚未填寫。');
       card.append(header,title,desc);
       const footer=createEl('div','event-card-footer');
-      footer.append(createEl('b','event-reward',event.reward?`獎勵：${event.reward}`:'活動公告'));
+      footer.append(createEl('b','event-reward',`獎勵：${Number(event.reward_amount || 0).toLocaleString('zh-TW')} 小奇點`));
+      if (status === 'active' || status === '進行中') {
+        const claim=createEl('button','soft-button',event.claimed?'已領取':'領取獎勵');
+        claim.type='button'; claim.dataset.claimEvent=event.id; claim.disabled=!!event.claimed;
+        footer.appendChild(claim);
+      } else if (status === 'upcoming' || status === '即將開始') {
+        footer.append(createEl('small','','活動開始後即可領取'));
+      }
       card.appendChild(footer); container.appendChild(card);
     });
     updateCurrency();
