@@ -147,7 +147,9 @@
     try {
       const id = $('eventId').value;
       const period = assertPeriod($('eventStarts').value,$('eventEnds').value);
-      const rewardAmount = Number($('eventReward').value);\n      if (!Number.isInteger(rewardAmount) || rewardAmount < 0 || rewardAmount > 1000000) throw new Error('活動獎勵請輸入 0 至 1,000,000 的整數小奇點。');\n      const payload = { title:$('eventTitle').value.trim(), description:$('eventDescription').value.trim(), reward:`小奇點 ${rewardAmount}`, reward_amount:rewardAmount, ...period };
+      const rewardAmount = Number($('eventReward').value);
+      if (!Number.isInteger(rewardAmount) || rewardAmount < 0 || rewardAmount > 1000000) throw new Error('活動獎勵請輸入 0 至 1,000,000 的整數小奇點。');
+      const payload = { title:$('eventTitle').value.trim(), description:$('eventDescription').value.trim(), reward:`小奇點 ${rewardAmount}`, reward_amount:rewardAmount, ...period };
       if (!payload.title) throw new Error('請輸入活動主題。');
       const result = id
         ? await sb.from('tcs_events').update(payload).eq('id',id).select('id').single()
