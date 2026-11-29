@@ -99,6 +99,7 @@
     });
   }
   async function loadAll() {
+    const previouslySelectedKeys = [...document.querySelectorAll('input[name="poolCharacter"]:checked')].map(input => input.value);
     setStatus('正在同步雲端活動、卡池與私人備註……');
     const [eventResult, poolResult, eventNoteResult, poolNoteResult, relationResult, characterResult] = await Promise.all([
       sb.from('tcs_events').select('*').order('starts_at', { ascending:false }),
@@ -116,6 +117,7 @@
     const links = relationResult.data || [], catalogue = characterResult.data || [];
     availableCharacters = catalogue.filter(character => !STARTER_IDS.has(character.character_key));
     pools = pools.map(pool => ({ ...pool, characterKeys: links.filter(link => link.pool_id === pool.id).map(link => link.character_key), characterNames: links.filter(link => link.pool_id === pool.id).map(link => catalogue.find(character => character.character_key === link.character_key)?.display_name).filter(Boolean) }));
+    renderCharacterPicker(previouslySelectedKeys);
     renderEvents(); renderPools();
     setStatus(`雲端同步完成｜活動 ${events.length} 筆｜卡池 ${pools.length} 筆｜可加入卡池角色 ${availableCharacters.length} 位`);
   }
