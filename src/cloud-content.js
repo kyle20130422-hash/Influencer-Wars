@@ -10,7 +10,7 @@
   let initPromise = null;
   let events = [];
   let pools = [];
-  let catalogue = [];
+  let catalogue = [];\n  let claimedEventIds = new Set();
   let lastError = '';
   const isAdminEmail = email => String(email || '').trim().toLowerCase() === CONFIG.adminEmail;
   const localDateStatus = item => {
@@ -127,12 +127,12 @@
   async function refreshPublicContent() {
     const sb = getClient();
     const [eventResult, poolResult, relationResult, characterResult] = await Promise.all([
-      sb.from('tcs_events').select('id,title,description,reward,starts_at,ends_at,created_at,updated_at').order('starts_at', { ascending: false }),
+      sb.from('tcs_events').select('id,title,description,reward,reward_amount,starts_at,ends_at,created_at,updated_at').order('starts_at', { ascending: false }),
       sb.from('tcs_gacha_pools').select('id,title,description,reward,starts_at,ends_at,created_at,updated_at').order('starts_at', { ascending: false }),
       sb.from('tcs_gacha_pool_characters').select('pool_id,character_key'),
       sb.from('tcs_gacha_characters').select('character_key,display_name,enabled').eq('enabled', true)
     ]);
-    const firstError = eventResult.error || poolResult.error || relationResult.error || characterResult.error;
+    const currentUser = await getSessionUser();\n    let claims = [];\n    if (currentUser) {\n      const claimResult = await sb.from('tcs_event_claims').select('event_id').eq('user_id', currentUser.id);\n      if (claimResult.error) throw claimResult.error;\n      claims = claimResult.data || [];\n    }\n    claimedEventIds = new Set(claims.map(row => row.event_id));\n    const firstError = eventResult.error || poolResult.error || relationResult.error || characterResult.error;
     if (firstError) {
       lastError = firstError.message;
       throw firstError;
@@ -170,10 +170,10 @@
     const rank = { active: 0, upcoming: 1, ended: 2 };
     return [...items].sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3) || Date.parse(b.starts_at || 0) - Date.parse(a.starts_at || 0));
   }
-  function getEvents() { return sortByStatus(events).map(item => ({ ...item })); }
+  function getEvents() { return sortByStatus(events).map(item => ({ ...item, claimed:claimedEventIds.has(item.id) })); }
   function getPools() { return sortByStatus(pools).map(item => ({ ...item, cardIds: [...item.cardIds], characterNames: [...item.characterNames] })); }
   function getCatalogue() { return catalogue.map(item => ({ ...item })); }
-  function getLastError() { return lastError; }
+  function getLastError() { return lastError; }\n  async function claimEvent(eventId) {\n    const sb = getClient();\n    const user = await getSessionUser();\n    if (!user) return { ok:false, needsLogin:true, message:'請先使用 Google 帳號登入，才能領取活動獎勵。' };\n    const event = events.find(item => item.id === eventId);\n    if (!event || event.status !== 'active') return { ok:false, message:'此活動目前不在可領取期間。' };\n    if (claimedEventIds.has(eventId)) return { ok:false, message:'這個活動獎勵已領取。' };\n    const amount = Math.max(0, Math.floor(Number(event.reward_amount) || 0));\n    const result = await sb.from('tcs_event_claims').insert({ event_id:eventId, user_id:user.id, reward_amount:amount }).select('event_id,reward_amount').single();\n    if (result.error) {\n      if (result.error.code === '23505') { claimedEventIds.add(eventId); return { ok:false, message:'這個活動獎勵已領取。' }; }\n      throw result.error;\n    }\n    claimedEventIds.add(eventId);\n    return { ok:true, reward:result.data.reward_amount, message:`成功領取 ${result.data.reward_amount} 小奇點！` };\n  }
   function watchPublicContent(callback) {
     const sb = getClient();
     const channel = sb.channel('tcs-public-content')
@@ -185,7 +185,7 @@
   }
   window.TCSCloud = {
     config: CONFIG, init, getClient, signIn, signOut, getSessionUser, getUser, requireAdmin, isAdminEmail,
-    refreshPublicContent, getEvents, getPools, getCatalogue, getLastError,
+    refreshPublicContent, getEvents, getPools, getCatalogue, getLastError, claimEvent,
     syncCharacterCatalogue, watchPublicContent
   };
 })();
