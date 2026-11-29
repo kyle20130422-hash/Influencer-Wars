@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ed">
+  <title>台灣創作者生存戰｜管理後台 v1.0</title>
+  <link rel="stylesheet" href="css/ui.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script defer src="src/meta-systems.js"></script>
+  <script defer src="src/cloud-content.js"></script>
+  <script defer src="src/admin.js"></script>
+</head>
+<body class="admin-page">
+  <header class="admin-topbar">
+    <div class="brand"><span class="brand-mark">TC</span><span class="brand-name">台灣創作者生存戰</span><small>CONTENT ADMIN</small></div>
+    <div class="admin-top-actions"><a class="admin-home-link" href="index.html">← 返回遊戲主畫面</a><button id="adminSignOutButton" class="soft-button hidden" type="button">登出</button></div>
+  </header>
+  <main class="admin-layout">
+    <section id="adminGate" class="admin-section-card">
+      <h1>管理員登入</h1>
+      <p id="adminGateMessage">請使用指定的 Google 管理員帳號登入。</p>
+      <button id="adminGoogleLogin" class="primary" type="button">使用 Google 登入</button>
+    </section>
+
+    <div id="adminWorkspace" class="hidden">
+      <div class="admin-title-row">
+        <div><div class="eyebrow bright-eyebrow">PRIVATE CONTENT WORKSPACE</div><h1>管理後台</h1><p>管理遊戲活動與抽卡卡池；備註僅限管理員查看。</p></div>
+        <span id="adminIdentity" class="local-admin-tag">管理員</span>
+      </div>
+      <p id="adminStatus" class="admin-warning">正在載入雲端資料……</p>
+
+      <section class="admin-section-card">
+        <div class="section-heading"><h2 id="eventFormHeading">活動管理</h2><small>玩家可見主題、說明、獎勵與期限</small></div>
+        <form id="eventForm" class="admin-form-grid">
+          <input id="eventId" type="hidden">
+          <label>活動主題<input id="eventTitle" maxlength="120" required placeholder="輸入活動主題"></label>
+          <label>活動獎勵<input id="eventReward" maxlength="500" placeholder="例如：小奇點 200、限定紀念獎勵"></label>
+          <label class="span-two">活動說明<textarea id="eventDescription" maxlength="4000" rows="3" placeholder="所有玩家都看得到"></textarea></label>
+          <label>開始時間<input id="eventStarts" type="datetime-local" required></label>
+          <label>結束時間<input id="eventEnds" type="datetime-local" required></label>
+          <label class="span-two">管理員備註<textarea id="eventNote" maxlength="4000" rows="2" placeholder="只有管理員能查看，玩家端不會取得這份資料"></textarea></label>
+          <div class="form-actions span-two"><button class="primary" id="saveEventButton" type="submit">新增活動</button><button id="cancelEventEdit" class="soft-button hidden" type="button">取消編輯</button></div>
+        </form>
+        <div id="eventAdminList" class="admin-item-list"><div class="empty-state">尚未載入活動。</div></div>
+      </section>
+
+      <section class="admin-section-card">
+        <div class="section-heading"><h2 id="poolFormHeading">卡池管理</h2><small>卡池角色等機率抽取，不設稀有度</small></div>
+        <form id="poolForm" class="admin-form-grid">
+          <input id="poolId" type="hidden">
+          <label>卡池主題<input id="poolTitle" maxlength="120" required placeholder="輸入卡池主題"></label>
+          <label>卡池獎勵<input id="poolReward" maxlength="500" placeholder="例如：限定抽卡、額外小奇點"></label>
+          <label class="span-two">卡池說明<textarea id="poolDescription" maxlength="4000" rows="3" placeholder="所有玩家都看得到"></textarea></label>
+          <label>開始時間<input id="poolStarts" type="datetime-local" required></label>
+          <label>結束時間<input id="poolEnds" type="datetime-local" required></label>
+          <label class="span-two">卡池角色<div id="poolCharacterPicker" class="checkbox-picker"><span class="muted">正在載入角色名單……</span></div></label>
+          <label class="span-two">管理員備註<textarea id="poolNote" maxlength="4000" rows="2" placeholder="只有管理員能查看，玩家端不會取得這份資料"></textarea></label>
+          <div class="form-actions span-two"><button class="primary" id="savePoolButton" type="submit">新增卡池</button><button id="cancelPoolEdit" class="soft-button hidden" type="button">取消編輯</button></div>
+        </form>
+        <p class="field-hint">初始贈送的「尊、放火、歐麥麥麥」不會出現在卡池選項。未來遊戲加入新角色後，會自動同步到此清單。</p>
+        <div id="poolAdminList" class="admin-item-list"><div class="empty-state">尚未載入卡池。</div></div>
+      </section>
+      <footer class="admin-footer"><span>台灣創作者生存戰｜雲端活動與卡池管理</span><a href="index.html">回到遊戲</a></footer>
+    </div>
+  </main>
+  <div id="adminToast" class="admin-toast hidden"></div>
+</body>
+</html>

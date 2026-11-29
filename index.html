@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ed">
+  <title>台灣創作者生存戰｜v1.0 活動卡池雲端整合</title>
+  <link rel="stylesheet" href="css/ui.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script defer src="src/meta-systems.js"></script>
+  <script defer src="src/cloud-content.js"></script>
+  <script defer src="src/creator-data.js"></script>
+  <script defer src="src/map-data.js"></script>
+  <script defer src="src/enemy-data.js"></script>
+  <script defer src="src/skill-data.js"></script>
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/progression.js"></script>
+  <script defer src="src/combat.js"></script>
+  <script defer src="src/game-engine.js"></script>
+  <script defer src="src/main.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">TC</span><span class="brand-name">台灣創作者生存戰</span><small>FAN SURVIVAL</small></div>
+      <div class="topbar-actions">
+        <span class="currency-pill"><span class="singularity-icon">✦</span><b id="topCurrency">0</b><small>小奇點</small></span>
+        <button id="topHomeButton" class="top-nav-button">主畫面</button>
+        <button id="topEventsButton" class="top-nav-button">活動</button>
+        <button id="topGachaButton" class="top-nav-button">抽卡</button>
+        <button id="accountButton" class="top-nav-button account-button" type="button">使用 Google 登入</button>
+      </div>
+    </header>
+    <main class="stage-wrap">
+      <section class="stage" aria-label="遊戲場景">
+        <canvas id="gameCanvas" aria-label="遊戲畫面"></canvas>
+        <div class="hud hidden" id="hud">
+          <div class="hud-card player-hud">
+            <div class="meter-label"><span>生命</span><b id="hpText">100 / 100</b></div>
+            <div class="meter hp"><i id="hpBar"></i></div>
+            <div class="meter-label xp-label"><span>等級 Lv.<b id="levelText">1</b></span><b id="xpText">0 / 10</b></div>
+            <div class="meter xp"><i id="xpBar"></i></div>
+          </div>
+          <div class="hud-card center-stat">
+            <span>存活時間</span><b id="timeText">00:00</b>
+          </div>
+          <div class="hud-card right-stat">
+            <span>擊敗數</span><b id="killText">0</b>
+          </div>
+          <div class="hud-card map-stat"><span id="mapNameText">地圖</span><b id="mapBonusText">—</b></div>
+          <div class="hud-actions">
+            <button id="dashButton" class="hud-button" disabled>閃避 [Shift]</button>
+            <button id="ultimateButton" class="hud-button" disabled>大招 [Space]</button>
+            <button id="pauseButton" class="hud-button">暫停 [Esc]</button>
+          </div>
+        </div>
+        <div class="skill-strip hidden" id="skillStrip">
+          <div><b>初始武器</b><span id="basicSkillText">—</span></div>
+          <div><b>武器成長／進化</b><span id="weaponProgressText">—</span></div>
+          <div><b>已解鎖能力</b><span id="unlockedSkillText">—</span></div>
+          <div><b>被動</b><span id="passiveText">—</span></div>
+        </div>
+        <div class="toast hidden" id="toast"></div>
+
+        <section class="overlay home-overlay" id="homeOverlay">
+          <div class="home-shell">
+            <div class="home-hero">
+              <div class="home-copy">
+                <div class="eyebrow bright-eyebrow">FAN-MADE PIXEL SURVIVAL</div>
+                <h1>台灣創作者<br><em>生存戰</em></h1>
+                <p class="home-intro">集結創作者的力量，在混亂的網路世界中生存下去。收集小奇點、挑戰關卡、參與活動，並在卡池中尋找未來加入的角色。</p>
+                <div class="home-actions">
+                  <button class="primary home-play-button" id="chooseCharacterButton"><span>▶</span> 開始挑戰</button>
+                  <button class="home-secondary-button" id="openGachaButton">✦ 角色抽卡</button>
+                  <button class="home-help-button" id="helpButton">玩法說明</button>
+                </div>
+                <div class="home-record" id="bestRecord">最佳紀錄：尚無</div>
+              </div>
+              <div class="home-art-panel" aria-label="像素風遊戲主視覺佔位區">
+                <div class="pixel-sun"></div><div class="pixel-orbit orbit-one"></div><div class="pixel-orbit orbit-two"></div>
+                <div class="pixel-stage"><span>PIXEL</span><b>SURVIVAL</b><small>CREATOR ARENA</small></div>
+                <div class="pixel-spark spark-one">✦</div><div class="pixel-spark spark-two">✧</div><div class="pixel-spark spark-three">✦</div>
+                <div class="home-art-note">主視覺與角色素材待提供</div>
+              </div>
+            </div>
+            <div class="home-bottom-grid">
+              <button class="home-feature" id="openEventsButton"><span class="feature-icon event-icon">▣</span><span><b>活動中心</b><small id="homeEventSummary">查看活動公告與獎勵資訊</small></span><i>›</i></button>
+              <button class="home-feature" id="openCollectionButton"><span class="feature-icon collection-icon">◇</span><span><b>角色收藏</b><small id="homeCollectionSummary">目前收藏 0 張角色卡</small></span><i>›</i></button>
+            </div>
+            <div class="home-footer-line"><span>小奇點是本遊戲的抽卡貨幣</span><span>可使用 Google 登入；玩家資料目前保存在本機</span></div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="gachaOverlay">
+          <div class="panel wide light-panel">
+            <div class="page-heading"><div><div class="eyebrow bright-eyebrow">CREATOR GACHA</div><h2>角色招募</h2><p class="muted">消耗小奇點抽取角色卡；卡池內容由雲端管理後台發布。</p></div><div class="page-currency"><span>✦</span><b id="gachaCurrency">0</b><small>小奇點</small></div></div>
+            <div class="gacha-banner" id="gachaBanner"><div class="banner-orbit"></div><div><span class="banner-tag">LIMITED / CHARACTER POOL</span><h3 id="gachaPoolTitle">尚未開放卡池</h3><p id="gachaPoolDescription">管理員發布卡池並加入可抽角色後，即可開始招募。</p></div><div class="banner-mark">✦</div></div>
+            <div class="gacha-controls"><label>招募卡池<select id="gachaPoolSelect"><option value="">目前沒有可用卡池</option></select></label><div class="gacha-rate-note" id="gachaRateNote">卡池內所有角色等機率招募</div></div>
+            <div class="gacha-action-row"><button class="draw-button single-draw" id="drawOneButton" disabled><b>單次招募</b><span>✦ 100 小奇點</span></button><button class="draw-button ten-draw" id="drawTenButton" disabled><b>十連招募</b><span>✦ 900 小奇點</span><em>優惠 100</em></button></div>
+            <div class="section-heading"><h3>招募結果</h3><small>重複角色會累計收藏數量</small></div>
+            <div class="gacha-results empty-state" id="gachaResults">選擇卡池並進行招募，結果會顯示在這裡。</div>
+            <div class="section-heading"><h3>角色收藏</h3><small>持有角色卡一覽</small></div>
+            <div class="collection-grid" id="collectionGrid"><div class="empty-state">目前還沒有角色卡，請等待卡池開放。</div></div>
+            <div class="button-row spread"><button id="gachaBackButton">返回主畫面</button></div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="eventsOverlay">
+          <div class="panel wide light-panel">
+            <div class="page-heading"><div><div class="eyebrow bright-eyebrow">EVENTS & MISSIONS</div><h2>活動中心</h2><p class="muted">查看管理員發布的活動公告、獎勵與開放期限。</p></div><div class="page-currency"><span>✦</span><b id="eventCurrency">0</b><small>小奇點</small></div></div>
+            <div id="eventList" class="event-list"><div class="empty-state">目前沒有已發布的活動。</div></div>
+            <div class="button-row spread"><button id="eventsBackButton">返回主畫面</button></div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="selectOverlay">
+          <div class="panel wide">
+            <div class="eyebrow">SELECT CREATOR</div>
+            <h2>選擇出戰角色</h2>
+            <p class="muted">角色卡會顯示後台設定的平常動畫；戰鬥時依攻擊與招式切換動畫。</p>
+            <div class="character-grid">
+              <button class="character-card selected" data-character="zun">
+                <div class="character-placeholder zun">尊</div><h3>尊</h3>
+                <p>初始招式：星氣爆元斬（近戰）</p>
+                <small>可解鎖：台灣人會飛／我的右手！撐不住了！黑延龍之力！</small>
+              </button>
+              <button class="character-card" data-character="fire">
+                <div class="character-placeholder fire">放</div><h3>放火</h3>
+                <p>初始招式：金條攻擊（遠程）</p>
+                <small>可解鎖：獸控之拳／星氣爆元斬火火放！青青石！</small>
+              </button>
+              <button class="character-card" data-character="mai">
+                <div class="character-placeholder mai">麥</div><h3>歐麥麥麥</h3>
+                <p>初始招式：飛吧！海鷗！（遠程）</p>
+                <small>可解鎖：頭痛攻擊／大家知道海鷗是保育類動物嗎</small>
+                <small class="character-recovery-note">被動回復：每秒 +0.2 HP</small>
+              </button>
+            </div>
+            <div class="button-row spread">
+              <button id="backToMenuButton">返回</button>
+              <button class="primary" id="startGameButton">選擇地圖</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="mapSelectOverlay">
+          <div class="panel wide">
+            <div class="eyebrow">SELECT ARENA</div>
+            <h2>選擇生存地圖</h2>
+            <p class="muted">每張地圖都有不同環境與效果；加成會直接套用到玩家數值。</p>
+            <div class="map-grid">
+              <button class="map-card selected" data-map="twitch">
+                <div class="map-preview twitch-preview"><i></i><i></i><i></i><b>LIVE STAGE</b></div>
+                <h3>Twitch：深夜直播台</h3>
+                <p>直播舞台、觀眾席與設備區。</p>
+                <strong class="bonus-heal">回復力 +5%</strong>
+              </button>
+              <button class="map-card" data-map="threads">
+                <div class="map-preview threads-preview"><i></i><i></i><i></i><b>留言街區</b></div>
+                <h3>Threads：網路論戰街區</h3>
+                <p>訊息看板、留言牆與霓虹街道。</p>
+                <strong class="bonus-attack">攻擊力 +10%｜速度 -5%</strong>
+              </button>
+              <button class="map-card" data-map="yt">
+                <div class="map-preview yt-preview"><i></i><i></i><i></i><b>CREATOR STUDIO</b></div>
+                <h3>YT：創作者工作室</h3>
+                <p>攝影棚、剪輯區與器材走道。</p>
+                <strong>無特殊加成</strong>
+              </button>
+            </div>
+            <div class="button-row spread">
+              <button id="backToCharacterButton">返回選角</button>
+              <button class="primary" id="startSelectedMapButton">進入地圖</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="helpOverlay">
+          <div class="panel">
+            <div class="eyebrow">HOW TO PLAY</div><h2>玩法與按鍵</h2>
+            <p class="muted">WASD／方向鍵移動。初始武器會自動攻擊。玩家升級時仍是三選一：可以強化武器攻擊力、攻速、投擲物數量、範圍或穿透，也可以取得新武器、新能力或被動。武器等級獨立計算，升到 Lv.7 會自動進化，攻擊方式完全改變。</p>
+            <p class="muted"><b>Shift：</b>尊解鎖「台灣人會飛」後施放閃避。<b>Space：</b>解鎖角色大招後施放。<b>Esc：</b>暫停。</p>
+            <p class="muted">普通敵人：Threads 網軍（高傷近戰）、YT 科普大師（範圍控場）、DC 屁孩（遠程）、IG 小學生（快速近戰）。Boss 於 1:00、3:00、4:30 出現，會對指定角色造成 3.5 倍傷害。生存目標為 5 分鐘。</p>
+            <div class="button-row"><button class="primary" id="closeHelpButton">知道了</button></div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="upgradeOverlay">
+          <div class="panel wide">
+            <div class="eyebrow">LEVEL UP</div><h2>升級！選擇一項</h2>
+            <p class="muted">可強化武器的攻擊力、攻擊速度、投擲物數量、範圍或穿透，也能解鎖新武器、新能力與被動。武器升至 Lv.7 時會自動進化，攻擊方式將完全改變。</p>
+            <div class="upgrade-grid" id="upgradeChoices"></div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="pauseOverlay">
+          <div class="panel"><div class="eyebrow">PAUSED</div><h2>遊戲暫停</h2>
+            <div class="button-row"><button class="primary" id="resumeButton">繼續</button><button id="restartButton">重新開始</button><button id="quitButton">回主選單</button></div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="resultOverlay">
+          <div class="panel"><div class="eyebrow">RUN COMPLETE</div><h2 id="resultTitle">挑戰結束</h2><p class="muted" id="resultDescription"></p>
+            <div class="result-grid"><div><b id="resultTime">00:00</b><span>存活時間</span></div><div><b id="resultKills">0</b><span>擊敗數</span></div><div><b id="resultLevel">1</b><span>最終等級</span></div></div><div id="clearRewardResult" class="clear-reward-result hidden"></div>
+            <div class="button-row"><button class="primary" id="retryButton">再次挑戰</button><button id="resultMenuButton">回主選單</button></div>
+          </div>
+        </section>
+      </section>
+    </main>
+    <footer class="app-footer">Prototype v1.0｜雲端活動與卡池同步｜角色美術待素材</footer>
+  </div>
+</body>
+</html>
