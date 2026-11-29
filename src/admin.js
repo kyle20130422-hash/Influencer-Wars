@@ -71,7 +71,7 @@
     events.forEach(item => {
       const row = make('div','admin-item-row');
       const info = make('div','admin-item-main');
-      info.append(make('b','',item.title), make('small','',`${statusOf(item)}｜獎勵：${item.reward || '未設定'}｜${displayDate(item.starts_at)} ～ ${displayDate(item.ends_at)}`));
+      info.append(make('b','',item.title), make('small','',`${statusOf(item)}｜獎勵：${Number(item.reward_amount || 0).toLocaleString('zh-TW')} 小奇點｜${displayDate(item.starts_at)} ～ ${displayDate(item.ends_at)}`));
       if (item.description) info.append(make('small','',item.description));
       const note = eventNotes.get(item.id);
       if (note) info.append(make('small','',`管理員備註：${note}`));
@@ -130,7 +130,7 @@
   function editEvent(id) {
     const item = events.find(row => row.id === id); if (!item) return;
     $('eventId').value=item.id; $('eventTitle').value=item.title; $('eventDescription').value=item.description || '';
-    $('eventReward').value=item.reward || ''; $('eventStarts').value=toDateTimeLocal(item.starts_at); $('eventEnds').value=toDateTimeLocal(item.ends_at);
+    $('eventReward').value=String(item.reward_amount ?? (Number(String(item.reward || '').match(/\d+/)?.[0]) || 0)); $('eventStarts').value=toDateTimeLocal(item.starts_at); $('eventEnds').value=toDateTimeLocal(item.ends_at);
     $('eventNote').value=eventNotes.get(item.id) || ''; $('eventFormHeading').textContent='編輯活動：'+item.title;
     $('saveEventButton').textContent='儲存活動修改'; $('cancelEventEdit').classList.remove('hidden'); $('eventForm').scrollIntoView({behavior:'smooth',block:'start'});
   }
@@ -147,7 +147,7 @@
     try {
       const id = $('eventId').value;
       const period = assertPeriod($('eventStarts').value,$('eventEnds').value);
-      const payload = { title:$('eventTitle').value.trim(), description:$('eventDescription').value.trim(), reward:$('eventReward').value.trim(), ...period };
+      const rewardAmount = Number($('eventReward').value);\n      if (!Number.isInteger(rewardAmount) || rewardAmount < 0 || rewardAmount > 1000000) throw new Error('活動獎勵請輸入 0 至 1,000,000 的整數小奇點。');\n      const payload = { title:$('eventTitle').value.trim(), description:$('eventDescription').value.trim(), reward:`小奇點 ${rewardAmount}`, reward_amount:rewardAmount, ...period };
       if (!payload.title) throw new Error('請輸入活動主題。');
       const result = id
         ? await sb.from('tcs_events').update(payload).eq('id',id).select('id').single()
