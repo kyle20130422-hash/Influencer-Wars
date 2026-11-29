@@ -10,7 +10,8 @@
   let initPromise = null;
   let events = [];
   let pools = [];
-  let catalogue = [];\n  let claimedEventIds = new Set();
+  let catalogue = [];
+  let claimedEventIds = new Set();
   let lastError = '';
   const isAdminEmail = email => String(email || '').trim().toLowerCase() === CONFIG.adminEmail;
   const localDateStatus = item => {
@@ -132,7 +133,15 @@
       sb.from('tcs_gacha_pool_characters').select('pool_id,character_key'),
       sb.from('tcs_gacha_characters').select('character_key,display_name,enabled').eq('enabled', true)
     ]);
-    const currentUser = await getSessionUser();\n    let claims = [];\n    if (currentUser) {\n      const claimResult = await sb.from('tcs_event_claims').select('event_id').eq('user_id', currentUser.id);\n      if (claimResult.error) throw claimResult.error;\n      claims = claimResult.data || [];\n    }\n    claimedEventIds = new Set(claims.map(row => row.event_id));\n    const firstError = eventResult.error || poolResult.error || relationResult.error || characterResult.error;
+    const currentUser = await getSessionUser();
+    let claims = [];
+    if (currentUser) {
+      const claimResult = await sb.from('tcs_event_claims').select('event_id').eq('user_id', currentUser.id);
+      if (claimResult.error) throw claimResult.error;
+      claims = claimResult.data || [];
+    }
+    claimedEventIds = new Set(claims.map(row => row.event_id));
+    const firstError = eventResult.error || poolResult.error || relationResult.error || characterResult.error;
     if (firstError) {
       lastError = firstError.message;
       throw firstError;
@@ -173,7 +182,23 @@
   function getEvents() { return sortByStatus(events).map(item => ({ ...item, claimed:claimedEventIds.has(item.id) })); }
   function getPools() { return sortByStatus(pools).map(item => ({ ...item, cardIds: [...item.cardIds], characterNames: [...item.characterNames] })); }
   function getCatalogue() { return catalogue.map(item => ({ ...item })); }
-  function getLastError() { return lastError; }\n  async function claimEvent(eventId) {\n    const sb = getClient();\n    const user = await getSessionUser();\n    if (!user) return { ok:false, needsLogin:true, message:'請先使用 Google 帳號登入，才能領取活動獎勵。' };\n    const event = events.find(item => item.id === eventId);\n    if (!event || event.status !== 'active') return { ok:false, message:'此活動目前不在可領取期間。' };\n    if (claimedEventIds.has(eventId)) return { ok:false, message:'這個活動獎勵已領取。' };\n    const amount = Math.max(0, Math.floor(Number(event.reward_amount) || 0));\n    const result = await sb.from('tcs_event_claims').insert({ event_id:eventId, user_id:user.id, reward_amount:amount }).select('event_id,reward_amount').single();\n    if (result.error) {\n      if (result.error.code === '23505') { claimedEventIds.add(eventId); return { ok:false, message:'這個活動獎勵已領取。' }; }\n      throw result.error;\n    }\n    claimedEventIds.add(eventId);\n    return { ok:true, reward:result.data.reward_amount, message:`成功領取 ${result.data.reward_amount} 小奇點！` };\n  }
+  function getLastError() { return lastError; }
+  async function claimEvent(eventId) {
+    const sb = getClient();
+    const user = await getSessionUser();
+    if (!user) return { ok:false, needsLogin:true, message:'請先使用 Google 帳號登入，才能領取活動獎勵。' };
+    const event = events.find(item => item.id === eventId);
+    if (!event || event.status !== 'active') return { ok:false, message:'此活動目前不在可領取期間。' };
+    if (claimedEventIds.has(eventId)) return { ok:false, message:'這個活動獎勵已領取。' };
+    const amount = Math.max(0, Math.floor(Number(event.reward_amount) || 0));
+    const result = await sb.from('tcs_event_claims').insert({ event_id:eventId, user_id:user.id, reward_amount:amount }).select('event_id,reward_amount').single();
+    if (result.error) {
+      if (result.error.code === '23505') { claimedEventIds.add(eventId); return { ok:false, message:'這個活動獎勵已領取。' }; }
+      throw result.error;
+    }
+    claimedEventIds.add(eventId);
+    return { ok:true, reward:result.data.reward_amount, message:`成功領取 ${result.data.reward_amount} 小奇點！` };
+  }
   function watchPublicContent(callback) {
     const sb = getClient();
     const channel = sb.channel('tcs-public-content')
