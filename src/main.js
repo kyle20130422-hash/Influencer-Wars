@@ -69,6 +69,10 @@
     const visibleEvents=events.filter(event=>event.status!=='ended');
     $('homeEventSummary').textContent=visibleEvents.length?`目前有 ${visibleEvents.length} 個活動`:'目前沒有進行中的活動';
     $('homeCollectionSummary').textContent=`目前收藏 ${Object.values(profile.inventory).reduce((a,b)=>a+Number(b||0),0)} 張角色卡`;
+    const duplicateTotal=Object.values(profile.duplicateTokens||{}).reduce((sum,value)=>sum+Number(value||0),0);
+    const ownedSkinTotal=Object.values(profile.ownedSkins||{}).filter(Boolean).length;
+    const skinSummary=$('homeSkinSummary');
+    if(skinSummary)skinSummary.textContent=`外觀碎片 ${duplicateTotal} 個｜已兌換外觀 ${ownedSkinTotal} 款`;
     $('bestRecord').textContent='最佳紀錄：'+(getBest()?formatTime(getBest()):'尚無');
   }
   function createEl(tag,cls,text) { const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el; }
@@ -85,7 +89,10 @@
     if(!owned.length){addEmpty(container,'目前還沒有角色卡；新增角色並開放卡池後，就能開始收藏。');return;}
     owned.forEach(card=>{
       const item=createEl('div','collection-card');const art=createEl('div','collection-art');addCardArtwork(art,card);
-      const info=createEl('div','collection-info');info.append(createEl('b','',card.name),createEl('small','',`持有 ${profile.inventory[card.id]} 張`));item.append(art,info);container.appendChild(item);
+      const info=createEl('div','collection-info');
+      const duplicateCount=Number(profile.duplicateTokens?.[card.id]||0);
+      info.append(createEl('b','',card.name),createEl('small','',`持有 ${profile.inventory[card.id]} 張｜外觀碎片 ${duplicateCount}`));
+      item.append(art,info);container.appendChild(item);
     });
   }
   function renderGacha() {
@@ -93,6 +100,13 @@
     if(!pools.length){const option=document.createElement('option');option.value='';option.textContent='目前沒有可用卡池';select.appendChild(option);selectedPool='';}
     else{pools.forEach(pool=>{const option=document.createElement('option');option.value=pool.id;option.textContent=pool.title+(pool.status==='upcoming'?'（即將開始）':pool.status==='ended'?'（已結束）':'');select.appendChild(option);});selectedPool=pools.some(p=>p.id===previous)?previous:pools[0].id;select.value=selectedPool;}
     const pool=pools.find(p=>p.id===selectedPool);$('gachaPoolTitle').textContent=pool?pool.title:'尚未開放卡池';
+    const bannerHost=$('gachaBanner');
+    let bannerImage=bannerHost.querySelector('.gacha-banner-media');
+    if(pool?.banner_url){
+      if(!bannerImage){bannerImage=createEl('img','gacha-banner-media');bannerImage.alt='卡池橫幅';bannerImage.draggable=false;bannerHost.insertBefore(bannerImage,bannerHost.firstChild);}
+      if(bannerImage.src!==pool.banner_url)bannerImage.src=pool.banner_url;
+      bannerHost.classList.add('has-custom-banner');
+    }else{bannerImage?.remove();bannerHost.classList.remove('has-custom-banner');}
     const start=pool?.starts_at || pool?.startAt,end=pool?.ends_at || pool?.endAt;
     const cardCount=pool?.cardIds?.length || 0;
     $('gachaPoolDescription').textContent=pool?[pool.description||'卡池內收錄的角色皆為等機率招募。',pool.reward?`獎勵：${pool.reward}`:'',`收錄角色：${(pool.characterNames||[]).join('、') || cardCount+' 位'}`,`期限：${formatDate(start)} ～ ${formatDate(end)}`].filter(Boolean).join('｜'):'管理員發布卡池並加入可抽角色後，即可開始招募。';
@@ -109,10 +123,50 @@
     });
   }
   function performDraw(count) {
+    const before=GameMeta.getProfile().duplicateTokens || {};
+    const beforeTotal=Object.values(before).reduce((sum,value)=>sum+Number(value||0),0);
     const result=GameMeta.draw(selectedPool,count);if(!result.ok){toast(result.message);return;}
-    renderDrawResults(result.results);updateCurrency();renderCollection('collectionGrid');renderHomeSummary();
-    toast(`招募完成，消耗 ${result.cost} 小奇點，剩餘 ${result.balance}。`);
+    const after=GameMeta.getProfile().duplicateTokens || {};
+    const afterTotal=Object.values(after).reduce((sum,value)=>sum+Number(value||0),0);
+    const gained=Math.max(0,afterTotal-beforeTotal);
+    renderDrawResults(result.results);updateCurrency();renderCollection('collectionGrid');renderHomeSummary();renderSkins();
+    const message=`招募完成，消耗 ${result.cost} 小奇點，剩餘 ${result.balance}。`+(gained?`重複角色轉換成 ${gained} 個外觀碎片。`:'');
+    toast(message);
   }
+  function renderSkins() {
+    const container=$('skinList'); if(!container)return;
+    container.innerHTML='';
+    const profile=GameMeta.getProfile();
+    const skins=window.TCSCloud?.getSkins?.() || [];
+    const characters=GameMeta.getContent().cards;
+    const tokenEntries=Object.entries(profile.duplicateTokens||{});
+    const totalTokens=tokenEntries.reduce((sum,[,value])=>sum+Number(value||0),0);
+    $('skinTokenTotal').textContent=totalTokens.toLocaleString('zh-TW');
+    const summary=$('skinFragmentSummary'); summary.innerHTML='';
+    characters.forEach(character=>{
+      const count=Number(profile.duplicateTokens?.[character.id]||0);
+      const item=createEl('span','skin-token-chip',`${character.name}：${count} 碎片`);
+      summary.appendChild(item);
+    });
+    if(!skins.length){addEmpty(container,'目前沒有上架外觀；管理員上架後會顯示在這裡。');return;}
+    skins.forEach(skin=>{
+      const character=characters.find(card=>card.id===skin.character_key) || {name:skin.character_key};
+      const available=Number(profile.duplicateTokens?.[skin.character_key]||0);
+      const cost=Math.max(1,Number(skin.duplicate_cost)||5);
+      const owned=!!profile.ownedSkins?.[skin.id];
+      const equipped=profile.equippedSkins?.[skin.character_key]===skin.id;
+      const card=createEl('article','skin-card');
+      const art=createEl('div','skin-art');
+      const image=createEl('img','');image.src=skin.image_url;image.alt=skin.name;image.loading='lazy';image.draggable=false;art.appendChild(image);
+      const info=createEl('div','skin-info');
+      info.append(createEl('b','',skin.name),createEl('small','',`角色：${character.name}`),createEl('p','',skin.description||'角色限定外觀。'),createEl('small','',`需求：${cost} 碎片｜目前：${available}`));
+      const action=createEl('button',equipped?'skin-equipped':'soft-button',equipped?'已裝備':owned?'裝備外觀':`兌換外觀（${cost}）`);
+      action.type='button';action.disabled=equipped||(!owned&&available<cost);
+      if(!owned)action.dataset.redeemSkin=skin.id;else if(!equipped)action.dataset.equipSkin=skin.id;
+      info.appendChild(action);card.append(art,info);container.appendChild(card);
+    });
+  }
+
   function renderEvents() {
     const container=$('eventList');container.innerHTML='';
     const events=window.TCSCloud?.getEvents?.() || GameMeta.activeEvents();
@@ -123,6 +177,9 @@
       const start=event.starts_at || event.startAt, end=event.ends_at || event.endAt;
       const header=createEl('div','event-card-header');
       header.append(createEl('span','event-tag',status),createEl('small','event-dates',`${formatDate(start)} ～ ${formatDate(end)}`));
+      if(event.banner_url){
+        const banner=createEl('img','event-banner');banner.src=event.banner_url;banner.alt=event.title+' 活動橫幅';banner.loading='lazy';banner.draggable=false;card.appendChild(banner);
+      }
       const title=createEl('h3','',event.title),desc=createEl('p','',event.description||'活動內容尚未填寫。');
       card.append(header,title,desc);
       const footer=createEl('div','event-card-footer');
@@ -138,7 +195,7 @@
     });
     updateCurrency();
   }
-  function renderAllMeta() { updateCurrency();renderHomeSummary();renderGacha();renderEvents(); }
+  function renderAllMeta() { updateCurrency();renderHomeSummary();renderGacha();renderEvents();renderSkins(); }
   function openPage(id) { if(engine&&(mode==='playing'||mode==='paused'||mode==='level'))return;setMode('menu');renderAllMeta();show(id); }
   function syncManagedCharacters() {
     const cards = GameMeta.getContent().cards;
@@ -150,6 +207,9 @@
       const builtInAnimations = character.animations || window.TCSArt?.characters?.[card.id]?.animations || {};
       const managedAnimations = Object.fromEntries(Object.entries(card.animations || {}).filter(([, value]) => String(value || '').trim()));
       character.animations = { ...builtInAnimations, ...managedAnimations };
+      const equippedSkinId=GameMeta.getProfile().equippedSkins?.[card.id];
+      const equippedSkin=(window.TCSCloud?.getSkins?.() || []).find(skin=>skin.id===equippedSkinId);
+      if(equippedSkin?.image_url)character.animations.idle=equippedSkin.image_url;
       const button = document.querySelector(`[data-character="${card.id}"]`);
       if (button) {
         const title = button.querySelector('h3');
@@ -189,11 +249,38 @@
     $('openGachaButton').addEventListener('click',()=>openPage('gachaOverlay'));
     $('openEventsButton').addEventListener('click',()=>openPage('eventsOverlay'));
     $('openCollectionButton').addEventListener('click',()=>openPage('gachaOverlay'));
+    $('openSkinsButton').addEventListener('click',()=>openPage('skinsOverlay'));
+    $('topSkinsButton').addEventListener('click',()=>openPage('skinsOverlay'));
+    $('openFeedbackButton').addEventListener('click',()=>openPage('feedbackOverlay'));
+    $('topFeedbackButton').addEventListener('click',()=>openPage('feedbackOverlay'));
     $('topHomeButton').addEventListener('click',menu);$('topEventsButton').addEventListener('click',()=>openPage('eventsOverlay'));$('topGachaButton').addEventListener('click',()=>openPage('gachaOverlay'));
     $('accountButton').addEventListener('click',async()=>{try{const user=await TCSCloud.getSessionUser();if(user){if(confirm('要登出目前的 Google 帳號嗎？'))await TCSCloud.signOut();}else await TCSCloud.signIn();}catch(error){toast(error.message||'Google 登入操作失敗。');}});
     $('gachaBackButton').addEventListener('click',menu);$('eventsBackButton').addEventListener('click',menu);
+    $('skinsBackButton').addEventListener('click',menu);$('feedbackBackButton').addEventListener('click',menu);
     $('gachaPoolSelect').addEventListener('change',event=>{selectedPool=event.target.value;renderGacha();$('gachaResults').textContent='選擇卡池並進行招募，結果會顯示在這裡。';$('gachaResults').className='gacha-results empty-state';});
     $('drawOneButton').addEventListener('click',()=>performDraw(1));$('drawTenButton').addEventListener('click',()=>performDraw(10));
+    $('skinList').addEventListener('click',event=>{
+      const button=event.target.closest('[data-redeem-skin],[data-equip-skin]');if(!button)return;
+      const skinId=button.dataset.redeemSkin||button.dataset.equipSkin;
+      const skin=(TCSCloud.getSkins()||[]).find(item=>item.id===skinId);if(!skin)return;
+      const result=button.dataset.redeemSkin?GameMeta.redeemSkin(skin):GameMeta.equipSkin(skin);
+      toast(result.message);if(result.ok){syncManagedCharacters();renderSkins();renderCollection('collectionGrid');renderHomeSummary();}
+    });
+    $('feedbackForm').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const files=[...($('feedbackFiles').files||[])];
+      if(files.length>5){toast('一次最多附加 5 個檔案。');return;}
+      if(files.some(file=>file.size>20*1024*1024)){toast('每個附件大小上限為 20 MB。');return;}
+      $('sendFeedbackButton').disabled=true;$('sendFeedbackButton').textContent='正在送出……';
+      try{
+        const result=await TCSCloud.submitFeedback($('feedbackSubject').value,$('feedbackMessage').value,files);
+        if(result.needsLogin){toast(result.message);await TCSCloud.signIn();return;}
+        if(!result.ok){toast(result.message||'送出失敗。');return;}
+        $('feedbackForm').reset();$('feedbackAttachmentHint').textContent=result.message;
+        toast(result.message);openPage('homeOverlay');
+      }catch(error){toast(error.message||'意見送出失敗。');}
+      finally{$('sendFeedbackButton').disabled=false;$('sendFeedbackButton').textContent='送出意見';}
+    });
     $('eventList').addEventListener('click',async event=>{
       const button=event.target.closest('[data-claim-event]'); if(!button)return;
       button.disabled=true;
@@ -220,7 +307,7 @@
     window.addEventListener('keyup',event=>{if(engine)engine.keys[event.key]=false;});
     window.addEventListener('storage',event=>{
       if(event.key==='tcSurvivalContentV1'){syncManagedCharacters();renderAllMeta();}
-      if(event.key==='tcSurvivalProfileV1'){updateCurrency();renderHomeSummary();renderGacha();renderEvents();}
+      if(event.key==='tcSurvivalProfileV1'){updateCurrency();renderHomeSummary();renderGacha();renderEvents();renderSkins();}
     });
     window.addEventListener('focus',()=>{TCSCloud.refreshPublicContent().then(()=>{renderAllMeta();}).catch(error=>console.warn('[TCSCloud]',error));});
     try { TCSCloud.watchPublicContent(()=>{renderAllMeta();}); } catch (error) { console.warn('[TCSCloud] 即時同步未啟用：',error); }
