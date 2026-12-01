@@ -79,7 +79,10 @@
   function addEmpty(container,text) { container.appendChild(createEl('div','empty-state',text)); }
   function formatDate(value) { if(!value)return '不限時間';const date=new Date(value);return Number.isNaN(date.getTime())?'不限時間':date.toLocaleString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
   function addCardArtwork(container,card) {
-    const src=card.animations?.idle || window.TCSArt?.characters?.[card.id]?.animations?.idle || '';
+    const profile=GameMeta.getProfile();
+    const skinId=profile.equippedSkins?.[card.id];
+    const skin=(window.TCSCloud?.getSkins?.() || []).find(item=>item.id===skinId);
+    const src=skin?.image_url || card.animations?.idle || window.TCSArt?.characters?.[card.id]?.animations?.idle || '';
     if(src){const img=document.createElement('img');img.src=src;img.alt=card.name;container.appendChild(img);}
     else container.appendChild(createEl('span','card-initial',card.name.slice(0,1)));
   }
@@ -209,7 +212,12 @@
       character.animations = { ...builtInAnimations, ...managedAnimations };
       const equippedSkinId=GameMeta.getProfile().equippedSkins?.[card.id];
       const equippedSkin=(window.TCSCloud?.getSkins?.() || []).find(skin=>skin.id===equippedSkinId);
-      if(equippedSkin?.image_url)character.animations.idle=equippedSkin.image_url;
+      if(equippedSkin?.image_url){
+        // 單張外觀圖套用到所有動畫狀態，避免攻擊／技能時又跳回預設造型。
+        Object.keys(character.animations || {}).forEach(state=>{character.animations[state]=equippedSkin.image_url;});
+      }
+      const homeSprite=document.querySelector(`.home-character-${card.id}`);
+      if(homeSprite)homeSprite.src=equippedSkin?.image_url || window.TCSArt?.characters?.[card.id]?.animations?.idle || '';
       const button = document.querySelector(`[data-character="${card.id}"]`);
       if (button) {
         const title = button.querySelector('h3');
