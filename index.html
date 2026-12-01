@@ -30,6 +30,8 @@
         <button id="topHomeButton" class="top-nav-button">主畫面</button>
         <button id="topEventsButton" class="top-nav-button">活動</button>
         <button id="topGachaButton" class="top-nav-button">抽卡</button>
+        <button id="topSkinsButton" class="top-nav-button">外觀</button>
+        <button id="topFeedbackButton" class="top-nav-button">意見箱</button>
         <button id="accountButton" class="top-nav-button account-button" type="button">使用 Google 登入</button>
       </div>
     </header>
@@ -88,6 +90,8 @@
             <div class="home-bottom-grid">
               <button class="home-feature" id="openEventsButton"><span class="feature-icon event-icon">▣</span><span><b>活動中心</b><small id="homeEventSummary">查看活動公告與獎勵資訊</small></span><i>›</i></button>
               <button class="home-feature" id="openCollectionButton"><span class="feature-icon collection-icon">◇</span><span><b>角色收藏</b><small id="homeCollectionSummary">目前收藏 0 張角色卡</small></span><i>›</i></button>
+              <button class="home-feature" id="openSkinsButton"><span class="feature-icon collection-icon">✧</span><span><b>外觀收藏</b><small id="homeSkinSummary">用重複角色的碎片兌換外觀</small></span><i>›</i></button>
+              <button class="home-feature" id="openFeedbackButton"><span class="feature-icon event-icon">✉</span><span><b>玩家意見箱</b><small>回報問題、附上圖片或 ZIP 檔</small></span><i>›</i></button>
             </div>
             <div class="home-footer-line"><span>小奇點是本遊戲的抽卡貨幣</span><span>可使用 Google 登入；玩家資料目前保存在本機</span></div>
           </div>
@@ -104,6 +108,28 @@
             <div class="section-heading"><h3>角色收藏</h3><small>持有角色卡一覽</small></div>
             <div class="collection-grid" id="collectionGrid"><div class="empty-state">目前還沒有角色卡，請等待卡池開放。</div></div>
             <div class="button-row spread"><button id="gachaBackButton">返回主畫面</button></div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="skinsOverlay">
+          <div class="panel wide light-panel">
+            <div class="page-heading"><div><div class="eyebrow bright-eyebrow">CHARACTER SKINS</div><h2>角色外觀</h2><p class="muted">抽到重複角色會轉成該角色的外觀碎片；使用碎片兌換並裝備外觀。</p></div><div class="page-currency"><span>✧</span><b id="skinTokenTotal">0</b><small>外觀碎片</small></div></div>
+            <div id="skinFragmentSummary" class="skin-fragment-summary"></div>
+            <div id="skinList" class="skin-grid"><div class="empty-state">目前沒有上架外觀。</div></div>
+            <div class="button-row spread"><button id="skinsBackButton">返回主畫面</button></div>
+          </div>
+        </section>
+
+        <section class="overlay hidden" id="feedbackOverlay">
+          <div class="panel wide light-panel">
+            <div class="page-heading"><div><div class="eyebrow bright-eyebrow">PLAYER FEEDBACK</div><h2>玩家意見箱</h2><p class="muted">回報 BUG、遊戲建議或提供素材。送出後會直接進入管理後台。</p></div></div>
+            <form id="feedbackForm" class="feedback-form">
+              <label>主旨<input id="feedbackSubject" maxlength="120" placeholder="例如：Boss 進入場景後卡住"></label>
+              <label>意見內容<textarea id="feedbackMessage" maxlength="10000" rows="7" required placeholder="請描述遇到的問題、重現步驟或你的建議……"></textarea></label>
+              <label>附件（最多 5 個，每個 20 MB）<input id="feedbackFiles" type="file" multiple accept="image/*,.gif,.zip,.7z,.pdf,.txt,.csv,.json,.docx,.xlsx,.pptx"><small id="feedbackAttachmentHint" class="field-hint">可附上截圖、GIF、ZIP 專案檔、PDF、文字或 Office 文件。</small></label>
+              <div class="button-row spread"><button id="feedbackBackButton" type="button">返回主畫面</button><button class="primary" id="sendFeedbackButton" type="submit">送出意見</button></div>
+            </form>
+            <p class="feedback-privacy-note">需要先使用 Google 帳號登入；意見內容與附件僅提供管理員查看。</p>
           </div>
         </section>
 
