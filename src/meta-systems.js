@@ -15,7 +15,7 @@ window.GameMeta = (() => {
     try { localStorage.setItem(key, JSON.stringify(value)); return true; }
     catch (_) { return false; }
   };
-  const defaultProfile = () => ({ currency: 0, totalClears: 0, inventory: {}, eventProgress: {}, claimedEvents: [], drawHistory: [] });
+  const defaultProfile = () => ({ currency: 0, totalClears: 0, inventory: {}, duplicateTokens: {}, ownedSkins: {}, equippedSkins: {}, eventProgress: {}, claimedEvents: [], drawHistory: [] });
   const builtInCharacters = () => [
     { id:'zun', name:'尊', stats:{ cooldowns:[0.62,7.5,19], attack:125, hp:100, speed:205, recovery:0 } },
     { id:'fire', name:'放火', stats:{ cooldowns:[0.95,1.75,24], attack:100, hp:100, speed:205, recovery:0 } },
@@ -62,6 +62,9 @@ window.GameMeta = (() => {
     profile.currency = Math.max(0, Number(profile.currency) || 0);
     profile.totalClears = Math.max(0, Number(profile.totalClears) || 0);
     profile.inventory = profile.inventory && typeof profile.inventory === 'object' ? profile.inventory : {};
+    profile.duplicateTokens = profile.duplicateTokens && typeof profile.duplicateTokens === 'object' ? profile.duplicateTokens : {};
+    profile.ownedSkins = profile.ownedSkins && typeof profile.ownedSkins === 'object' ? profile.ownedSkins : {};
+    profile.equippedSkins = profile.equippedSkins && typeof profile.equippedSkins === 'object' ? profile.equippedSkins : {};
     profile.eventProgress = profile.eventProgress && typeof profile.eventProgress === 'object' ? profile.eventProgress : {};
     profile.claimedEvents = Array.isArray(profile.claimedEvents) ? profile.claimedEvents : [];
     profile.drawHistory = Array.isArray(profile.drawHistory) ? profile.drawHistory : [];
@@ -221,6 +224,38 @@ window.GameMeta = (() => {
     if (!cards.length) return null;
     return clone(cards[Math.floor(Math.random() * cards.length)]);
   }
+  function redeemSkin(skin) {
+    if (!skin || !skin.id || !skin.character_key) return { ok:false, message:'外觀資料無效。' };
+    const id = String(skin.id);
+    const characterId = String(skin.character_key);
+    const cost = Math.max(1, Math.floor(Number(skin.duplicate_cost) || 5));
+    if (!(Number(profile.inventory[characterId]) > 0)) return { ok:false, message:'必須先擁有這名角色才能兌換外觀。' };
+    if (profile.ownedSkins[id]) return { ok:false, message:'你已經擁有這個外觀。' };
+    const balance = Number(profile.duplicateTokens[characterId] || 0);
+    if (balance < cost) return { ok:false, message:`外觀碎片不足，需要 ${cost} 個，目前有 ${balance} 個。` };
+    profile.duplicateTokens[characterId] = balance - cost;
+    profile.ownedSkins[id] = true;
+    profile.equippedSkins[characterId] = id;
+    if (!persist()) {
+      profile.duplicateTokens[characterId] = balance;
+      delete profile.ownedSkins[id];
+      delete profile.equippedSkins[characterId];
+      return { ok:false, message:'外觀兌換儲存失敗，請重新嘗試。' };
+    }
+    return { ok:true, message:`已兌換「${skin.name}」，並立即裝備。`, balance:profile.duplicateTokens[characterId] };
+  }
+  function equipSkin(skin) {
+    if (!skin || !profile.ownedSkins[String(skin.id)]) return { ok:false, message:'尚未擁有這個外觀。' };
+    profile.equippedSkins[String(skin.character_key)] = String(skin.id);
+    persist();
+    return { ok:true, message:`已裝備「${skin.name}」。` };
+  }
+  function unequipSkin(characterId) {
+    delete profile.equippedSkins[String(characterId)];
+    persist();
+    return { ok:true, message:'已恢復角色預設外觀。' };
+  }
+
   function draw(poolId, count) {
     const n = Number(count);
     if (![1, 10].includes(n)) return { ok: false, message: '抽卡次數不正確。' };
@@ -232,12 +267,16 @@ window.GameMeta = (() => {
     for (let i = 0; i < n; i++) { const card = pickCard(pool); if (card) results.push(card); }
     if (results.length !== n) return { ok: false, message: '卡池角色資料不完整，請檢查後台設定。' };
     profile.currency -= cost;
-    results.forEach(card => { profile.inventory[card.id] = (profile.inventory[card.id] || 0) + 1; });
+    results.forEach(card => {
+      const previousCopies = Number(profile.inventory[card.id] || 0);
+      if (previousCopies > 0) profile.duplicateTokens[card.id] = (Number(profile.duplicateTokens[card.id]) || 0) + 1;
+      profile.inventory[card.id] = previousCopies + 1;
+    });
     profile.drawHistory.unshift({ at: new Date().toISOString(), poolId: pool.id, poolTitle: pool.title, count: n, cost, cardNames: results.map(c => c.name) });
     profile.drawHistory = profile.drawHistory.slice(0, 30);
     persist();
     return { ok: true, results, cost, balance: profile.currency };
   }
   normalize();
-  return { getProfile, getContent, setRemotePools, activePools, activeEvents, saveClearReward, recordClear, claimEvent, creditEventReward, addCard, updateCard, deleteCard, addPool, updatePool, deletePool, addEvent, updateEvent, deleteEvent, draw, persist };
+  return { getProfile, getContent, setRemotePools, activePools, activeEvents, saveClearReward, recordClear, claimEvent, creditEventReward, redeemSkin, equipSkin, unequipSkin, addCard, updateCard, deleteCard, addPool, updatePool, deletePool, addEvent, updateEvent, deleteEvent, draw, persist };
 })();
