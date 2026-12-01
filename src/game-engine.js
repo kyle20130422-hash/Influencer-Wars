@@ -231,9 +231,11 @@ window.GameEngine = class GameEngine {
     }
     const background=this.getArtImage(map.background);
     if(background){
-      const bw=background.naturalWidth||1376,bh=background.naturalHeight||768;
+      const bw=background.naturalWidth||1152,bh=background.naturalHeight||648;
+      const scale=Math.max(w/bw,h/bh),dw=bw*scale,dh=bh*scale;
       ctx.imageSmoothingEnabled=false;
-      ctx.drawImage(background,-bw/2,-bh/2,bw,bh);
+      // 地圖圖面是完整場景底圖，固定填滿鏡頭，避免玩家移動到圖片邊緣後掉出地圖。
+      ctx.drawImage(background,cx+(w-dw)/2,cy+(h-dh)/2,dw,dh);
     }else{
       this.drawMapLandmark(mapId,p);
     }
