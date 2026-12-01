@@ -11,6 +11,7 @@
   let events = [];
   let pools = [];
   let catalogue = [];
+  let skins = [];
   let claimedEventIds = new Set();
   let lastError = '';
   const isAdminEmail = email => String(email || '').trim().toLowerCase() === CONFIG.adminEmail;
@@ -117,8 +118,7 @@
   async function syncCharacterCatalogue() {
     const user = await getUser();
     if (!user || !isAdminEmail(user.email)) throw new Error('只有管理員可以同步卡池角色名單。');
-    const starterIds = new Set(['zun', 'fire', 'mai']);
-    const cards = (window.GameMeta?.getContent().cards || []).filter(card => !starterIds.has(String(card.id)));
+    const cards = (window.GameMeta?.getContent().cards || []);
     if (!cards.length) return [];
     const rows = cards.map(card => ({ character_key: String(card.id), display_name: String(card.name), enabled: true }));
     const { error } = await getClient().from('tcs_gacha_characters').upsert(rows, { onConflict: 'character_key' });
@@ -127,27 +127,29 @@
   }
   async function refreshPublicContent() {
     const sb = getClient();
-    const [eventResult, poolResult, relationResult, characterResult] = await Promise.all([
-      sb.from('tcs_events').select('id,title,description,reward,reward_amount,starts_at,ends_at,created_at,updated_at').order('starts_at', { ascending: false }),
-      sb.from('tcs_gacha_pools').select('id,title,description,reward,starts_at,ends_at,created_at,updated_at').order('starts_at', { ascending: false }),
+    const [eventResult, poolResult, relationResult, characterResult, skinResult] = await Promise.all([
+      sb.from('tcs_events').select('id,title,description,reward,reward_amount,banner_url,starts_at,ends_at,created_at,updated_at').order('starts_at', { ascending: false }),
+      sb.from('tcs_gacha_pools').select('id,title,description,reward,banner_url,starts_at,ends_at,created_at,updated_at').order('starts_at', { ascending: false }),
       sb.from('tcs_gacha_pool_characters').select('pool_id,character_key'),
-      sb.from('tcs_gacha_characters').select('character_key,display_name,enabled').eq('enabled', true)
+      sb.from('tcs_gacha_characters').select('character_key,display_name,enabled').eq('enabled', true),
+      sb.from('tcs_skins').select('id,character_key,name,description,duplicate_cost,image_url,enabled,sort_order').eq('enabled', true).order('sort_order').order('name')
     ]);
     const currentUser = await getSessionUser();
     let claims = [];
     if (currentUser) {
-      const claimResult = await sb.from('tcs_event_claims').select('event_id').eq('user_id', currentUser.id);
+      const claimResult = await sb.from('tcs_event_claim_locks').select('event_id').eq('user_id', currentUser.id);
       if (claimResult.error) throw claimResult.error;
       claims = claimResult.data || [];
     }
     claimedEventIds = new Set(claims.map(row => row.event_id));
-    const firstError = eventResult.error || poolResult.error || relationResult.error || characterResult.error;
+    const firstError = eventResult.error || poolResult.error || relationResult.error || characterResult.error || skinResult.error;
     if (firstError) {
       lastError = firstError.message;
       throw firstError;
     }
     events = (eventResult.data || []).map(item => ({ ...item, status: localDateStatus(item) }));
     catalogue = characterResult.data || [];
+    skins = skinResult.data || [];
     const localCards = window.GameMeta?.getContent().cards || [];
     const localById = new Map(localCards.map(card => [String(card.id), card]));
     const cardIdByKey = new Map();
@@ -182,6 +184,7 @@
   function getEvents() { return sortByStatus(events).map(item => ({ ...item, claimed:claimedEventIds.has(item.id) })); }
   function getPools() { return sortByStatus(pools).map(item => ({ ...item, cardIds: [...item.cardIds], characterNames: [...item.characterNames] })); }
   function getCatalogue() { return catalogue.map(item => ({ ...item })); }
+  function getSkins() { return skins.map(item => ({ ...item })); }
   function getLastError() { return lastError; }
   async function claimEvent(eventId) {
     const sb = getClient();
@@ -190,14 +193,83 @@
     const event = events.find(item => item.id === eventId);
     if (!event || event.status !== 'active') return { ok:false, message:'此活動目前不在可領取期間。' };
     if (claimedEventIds.has(eventId)) return { ok:false, message:'這個活動獎勵已領取。' };
-    const amount = Math.max(0, Math.floor(Number(event.reward_amount) || 0));
-    const result = await sb.from('tcs_event_claims').insert({ event_id:eventId, user_id:user.id, reward_amount:amount }).select('event_id,reward_amount').single();
-    if (result.error) {
-      if (result.error.code === '23505') { claimedEventIds.add(eventId); return { ok:false, message:'這個活動獎勵已領取。' }; }
-      throw result.error;
+    const { data, error } = await sb.rpc('tcs_claim_event', { p_event_id:eventId });
+    if (error) throw error;
+    const result = typeof data === 'string' ? JSON.parse(data) : data;
+    if (!result?.ok) {
+      if (!result?.needsLogin && /已領取/.test(result?.message || '')) claimedEventIds.add(eventId);
+      return { ok:false, needsLogin:!!result?.needsLogin, message:result?.message || '活動獎勵領取失敗。' };
     }
     claimedEventIds.add(eventId);
-    return { ok:true, reward:result.data.reward_amount, message:`成功領取 ${result.data.reward_amount} 小奇點！` };
+    return { ok:true, reward:Number(result.reward)||0, message:result.message || `成功領取 ${Number(result.reward)||0} 小奇點！` };
+  }
+
+  async function uploadBanner(file) {
+    const user = await getUser();
+    if (!user || !isAdminEmail(user.email)) throw new Error('只有管理員可以上傳橫幅。');
+    if (!(file instanceof File)) throw new Error('請選擇圖片或 GIF。');
+    const form = new FormData();
+    form.append('action','upload-banner');
+    form.append('file',file,file.name);
+    const { data, error } = await getClient().functions.invoke('tcs-media',{body:form});
+    if (error) throw error;
+    if (!data?.ok || !data.publicUrl) throw new Error(data?.error || '橫幅上傳失敗。');
+    return data;
+  }
+
+  async function submitFeedback(subject, message, files = []) {
+    const sb = getClient();
+    const user = await getSessionUser();
+    if (!user) return { ok:false, needsLogin:true, message:'請先登入 Google 帳號，再送出意見。' };
+    const cleanSubject = String(subject || '玩家意見').trim().slice(0,120) || '玩家意見';
+    const cleanMessage = String(message || '').trim();
+    if (!cleanMessage) throw new Error('請先輸入意見內容。');
+    if (cleanMessage.length > 10000) throw new Error('意見文字不可超過 10,000 字。');
+    const created = await sb.from('tcs_feedback').insert({
+      user_id:user.id, user_email:user.email || '', subject:cleanSubject, message:cleanMessage
+    }).select('id').single();
+    if (created.error) throw created.error;
+    const feedbackId = created.data.id;
+    const uploaded = [];
+    const failures = [];
+    for (const file of files.slice(0,5)) {
+      try {
+        const form = new FormData();
+        form.append('action','upload-feedback');
+        form.append('feedbackId',feedbackId);
+        form.append('file',file,file.name);
+        const { data, error } = await sb.functions.invoke('tcs-media',{body:form});
+        if (error) throw error;
+        if (!data?.ok) throw new Error(data?.error || '附件上傳失敗。');
+        const saved = await sb.from('tcs_feedback_attachments').insert({
+          feedback_id:feedbackId, storage_bucket:data.bucket, storage_path:data.path,
+          original_name:data.originalName, mime_type:data.mimeType, size_bytes:data.sizeBytes
+        });
+        if (saved.error) throw saved.error;
+        uploaded.push(data.originalName);
+      } catch (error) {
+        failures.push(`${file.name}: ${error?.message || '上傳失敗'}`);
+      }
+    }
+    return {
+      ok:true, feedbackId, uploaded,
+      message: failures.length
+        ? `意見已送出，成功附加 ${uploaded.length} 個檔案；有 ${failures.length} 個附件上傳失敗。`
+        : `意見已送到管理後台，附件 ${uploaded.length} 個。`,
+      failures
+    };
+  }
+
+  async function getFeedbackDownloadUrl(path) {
+    const user = await getUser();
+    if (!user || !isAdminEmail(user.email)) throw new Error('只有管理員可以下載意見箱附件。');
+    const form = new FormData();
+    form.append('action','signed-feedback-download');
+    form.append('path',String(path || ''));
+    const { data, error } = await getClient().functions.invoke('tcs-media',{body:form});
+    if (error) throw error;
+    if (!data?.ok || !data.signedUrl) throw new Error(data?.error || '無法建立附件下載連結。');
+    return data.signedUrl;
   }
   function watchPublicContent(callback) {
     const sb = getClient();
@@ -205,12 +277,13 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tcs_events' }, async () => { await refreshPublicContent(); callback?.(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tcs_gacha_pools' }, async () => { await refreshPublicContent(); callback?.(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tcs_gacha_pool_characters' }, async () => { await refreshPublicContent(); callback?.(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tcs_skins' }, async () => { await refreshPublicContent(); callback?.(); })
       .subscribe();
     return () => sb.removeChannel(channel);
   }
   window.TCSCloud = {
     config: CONFIG, init, getClient, signIn, signOut, getSessionUser, getUser, requireAdmin, isAdminEmail,
-    refreshPublicContent, getEvents, getPools, getCatalogue, getLastError, claimEvent,
-    syncCharacterCatalogue, watchPublicContent
+    refreshPublicContent, getEvents, getPools, getCatalogue, getSkins, getLastError, claimEvent,
+    syncCharacterCatalogue, uploadBanner, submitFeedback, getFeedbackDownloadUrl, watchPublicContent
   };
 })();
