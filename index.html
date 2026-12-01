@@ -84,7 +84,7 @@
                 <div class="pixel-sun"></div><div class="pixel-orbit orbit-one"></div><div class="pixel-orbit orbit-two"></div>
                 <div class="pixel-stage"><span>PIXEL</span><b>SURVIVAL</b><small>CREATOR ARENA</small></div>
                 <div class="pixel-spark spark-one">✦</div><div class="pixel-spark spark-two">✧</div><div class="pixel-spark spark-three">✦</div>
-                <div class="home-art-note">主視覺與角色素材待提供</div>
+                <div class="home-art-note">選擇角色，進入創作者戰場</div>
               </div>
             </div>
             <div class="home-bottom-grid">
@@ -111,25 +111,58 @@
           </div>
         </section>
 
-        <section class="overlay hidden" id="skinsOverlay">
-          <div class="panel wide light-panel">
-            <div class="page-heading"><div><div class="eyebrow bright-eyebrow">CHARACTER SKINS</div><h2>角色外觀</h2><p class="muted">抽到重複角色會轉成該角色的外觀碎片；使用碎片兌換並裝備外觀。</p></div><div class="page-currency"><span>✧</span><b id="skinTokenTotal">0</b><small>外觀碎片</small></div></div>
-            <div id="skinFragmentSummary" class="skin-fragment-summary"></div>
-            <div id="skinList" class="skin-grid"><div class="empty-state">目前沒有上架外觀。</div></div>
-            <div class="button-row spread"><button id="skinsBackButton">返回主畫面</button></div>
+        <section class="overlay hidden tcs-pixel-overlay" id="skinsOverlay">
+          <div class="panel wide light-panel tcs-page-panel">
+            <header class="tcs-page-header">
+              <div class="tcs-page-title"><div class="pixel-kicker">CHARACTER / SKIN ARCHIVE</div><h2>外觀收藏庫</h2><p>重複取得角色會累積該角色的專屬碎片。選擇外觀、確認碎片數量，再兌換或切換裝備。</p></div>
+              <div class="tcs-stat-box"><span>持有外觀碎片</span><b id="skinTokenTotal">0</b><small>所有角色合計</small></div>
+            </header>
+            <div class="skin-guide-row">
+              <div class="skin-guide-step"><b>01</b><span><strong>取得重複角色</strong><small>重複卡片轉為該角色碎片</small></span></div>
+              <div class="skin-guide-step"><b>02</b><span><strong>累積專屬碎片</strong><small>不同角色的碎片不能共用</small></span></div>
+              <div class="skin-guide-step"><b>03</b><span><strong>兌換並裝備</strong><small>裝備後會套用到角色外觀</small></span></div>
+            </div>
+            <section class="skin-token-section"><div class="tcs-section-heading"><h3>角色碎片庫</h3><small>各角色分開計算</small></div><div id="skinFragmentSummary" class="skin-fragment-summary"></div></section>
+            <section class="skin-collection-section">
+              <div class="tcs-section-heading"><h3>可用外觀</h3><small id="skinCollectionStatus">載入中…</small></div>
+              <nav id="skinCharacterFilters" class="skin-filter-row" aria-label="依角色篩選外觀"></nav>
+              <div id="skinList" class="skin-grid"><div class="empty-state">正在讀取外觀資料…</div></div>
+            </section>
+            <div class="button-row spread tcs-page-actions"><button id="skinsBackButton">返回主畫面</button></div>
           </div>
         </section>
 
-        <section class="overlay hidden" id="feedbackOverlay">
-          <div class="panel wide light-panel">
-            <div class="page-heading"><div><div class="eyebrow bright-eyebrow">PLAYER FEEDBACK</div><h2>玩家意見箱</h2><p class="muted">回報 BUG、遊戲建議或提供素材。送出後會直接進入管理後台。</p></div></div>
-            <form id="feedbackForm" class="feedback-form">
-              <label>主旨<input id="feedbackSubject" maxlength="120" placeholder="例如：Boss 進入場景後卡住"></label>
-              <label>意見內容<textarea id="feedbackMessage" maxlength="10000" rows="7" required placeholder="請描述遇到的問題、重現步驟或你的建議……"></textarea></label>
-              <label>附件（最多 5 個，每個 20 MB）<input id="feedbackFiles" type="file" multiple accept="image/*,.gif,.zip,.7z,.pdf,.txt,.csv,.json,.docx,.xlsx,.pptx"><small id="feedbackAttachmentHint" class="field-hint">可附上截圖、GIF、ZIP 專案檔、PDF、文字或 Office 文件。</small></label>
-              <div class="button-row spread"><button id="feedbackBackButton" type="button">返回主畫面</button><button class="primary" id="sendFeedbackButton" type="submit">送出意見</button></div>
-            </form>
-            <p class="feedback-privacy-note">需要先使用 Google 帳號登入；意見內容與附件僅提供管理員查看。</p>
+        <section class="overlay hidden tcs-pixel-overlay" id="feedbackOverlay">
+          <div class="panel wide light-panel tcs-page-panel feedback-page-panel">
+            <header class="tcs-page-header">
+              <div class="tcs-page-title"><div class="pixel-kicker">PLAYER SUPPORT / REPORT TERMINAL</div><h2>玩家意見箱</h2><p>回報遊戲錯誤、提出功能建議，或提供圖片與專案檔。送出的內容會進入管理後台。</p></div>
+              <div class="feedback-ticket-tag"><span class="ticket-led"></span> SUPPORT DESK <b>OPEN</b></div>
+            </header>
+            <div class="feedback-layout">
+              <aside class="feedback-aside">
+                <section class="feedback-account-card"><div class="feedback-aside-title"><b>玩家帳號</b><small>ACCOUNT STATUS</small></div><p id="feedbackAccountStatus">正在確認 Google 登入狀態…</p><button id="feedbackLoginButton" type="button" class="feedback-login-button">使用 Google 登入</button></section>
+                <section class="feedback-instructions">
+                  <div class="feedback-aside-title"><b>回報流程</b><small>HOW TO REPORT</small></div>
+                  <div class="feedback-rule"><b>1</b><span><strong>選擇回報類型</strong><small>問題、建議、美術素材或其他</small></span></div>
+                  <div class="feedback-rule"><b>2</b><span><strong>清楚描述狀況</strong><small>附上重現步驟會更容易定位</small></span></div>
+                  <div class="feedback-rule"><b>3</b><span><strong>附上必要檔案</strong><small>截圖、GIF 或專案壓縮檔</small></span></div>
+                </section>
+                <section class="feedback-limits"><b>附件規格</b><span>最多 5 個檔案</span><span>每個檔案上限 20 MB</span><span>支援圖片、GIF、ZIP、7Z、PDF、Office 與文字檔</span></section>
+                <p class="feedback-privacy-note">意見與附件只提供管理員查看，不會公開顯示在遊戲頁面。</p>
+              </aside>
+              <form id="feedbackForm" class="feedback-form pixel-form">
+                <div class="feedback-form-heading"><b>建立新回報</b><small>NEW SUPPORT TICKET</small></div>
+                <label>回報類型<select id="feedbackCategory" required><option value="問題回報">問題回報 / BUG</option><option value="遊戲建議">遊戲建議</option><option value="美術或素材">美術或素材提供</option><option value="其他">其他</option></select></label>
+                <label>回報主旨<input id="feedbackSubject" maxlength="100" required placeholder="例如：Boss 進入場景後卡在牆裡"></label>
+                <label>詳細內容<textarea id="feedbackMessage" maxlength="10000" rows="8" required placeholder="請描述發生了什麼、在哪張地圖、如何重現，以及預期應該出現的結果。"></textarea><small class="feedback-counter"><span id="feedbackMessageCount">0</span> / 10,000 字</small></label>
+                <div class="feedback-upload-block">
+                  <div class="feedback-upload-heading"><b>附加檔案</b><small>OPTIONAL ATTACHMENTS</small></div>
+                  <label class="feedback-dropzone" id="feedbackDropzone" for="feedbackFiles"><input id="feedbackFiles" type="file" multiple accept="image/*,.gif,.zip,.7z,.pdf,.txt,.csv,.json,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="upload-symbol">＋</span><strong>點擊選擇，或把檔案拖曳到這裡</strong><small>最多 5 個檔案，每個不超過 20 MB</small></label>
+                  <div id="feedbackFileList" class="feedback-file-list"></div><small id="feedbackAttachmentHint" class="field-hint">尚未選擇附件。</small>
+                </div>
+                <div class="feedback-submit-row"><button id="feedbackBackButton" type="button">取消並返回</button><button class="primary feedback-submit-button" id="sendFeedbackButton" type="submit">送出意見回報 <span>▶</span></button></div>
+              </form>
+            </div>
           </div>
         </section>
 
@@ -235,7 +268,7 @@
         </section>
       </section>
     </main>
-    <footer class="app-footer">Prototype v1.0｜雲端活動與卡池同步｜角色美術待素材</footer>
+    <footer class="app-footer">CREATOR SURVIVAL｜PIXEL ARENA｜雲端活動與卡池同步</footer>
   </div>
 </body>
 </html>
