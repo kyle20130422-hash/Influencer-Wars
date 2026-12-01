@@ -302,3 +302,7 @@ button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #080d1a}
 @media(max-width:820px){#homeOverlay .home-hero{grid-template-columns:1fr;gap:12px}#homeOverlay .home-art-panel{height:255px;order:-1}.feedback-layout{grid-template-columns:1fr}.feedback-aside{display:grid;grid-template-columns:1fr 1fr}.feedback-account-card,.feedback-limits{grid-column:auto}.feedback-instructions{grid-row:span 2}}
 @media(max-width:600px){#homeOverlay .home-shell{padding:14px}#homeOverlay .home-art-panel{height:205px}#homeOverlay .home-copy h1{font-size:37px}#homeOverlay .home-bottom-grid{grid-template-columns:1fr}.tcs-page-header{flex-direction:column}.tcs-stat-box{width:100%;flex:auto}.skin-guide-row{grid-template-columns:1fr}.skin-guide-step{padding:8px}.skin-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.skin-art{height:145px!important}.feedback-aside{grid-template-columns:1fr}.feedback-instructions{grid-row:auto}.feedback-submit-row{flex-direction:column-reverse}.feedback-submit-row button{width:100%}}
 @media(max-width:390px){.skin-grid{grid-template-columns:1fr!important}}
+
+/* 修正像素場景前後景圖層尺寸，避免沿用舊版圓形軌道尺寸。 */
+#homeOverlay .home-art-panel:before{width:auto;height:auto;left:0;top:0;transform:none;border:0;border-radius:0}
+#homeOverlay .home-art-panel:after{width:auto;height:22%;left:0;top:auto;right:0;bottom:0;transform:none;border:0;border-top:4px solid #7b8bb9;border-radius:0}
