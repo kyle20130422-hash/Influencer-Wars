@@ -1,8 +1,8 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const overlays = ['homeOverlay','gachaOverlay','eventsOverlay','selectOverlay','mapSelectOverlay','helpOverlay','upgradeOverlay','pauseOverlay','resultOverlay'];
-  let selectedCharacter = 'zun', selectedMap = 'twitch', selectedPool = '', mode = 'menu', engine, lastMessage = '', toastTimer = 0;
+  const overlays = ['homeOverlay','gachaOverlay','eventsOverlay','skinsOverlay','feedbackOverlay','selectOverlay','mapSelectOverlay','helpOverlay','upgradeOverlay','pauseOverlay','resultOverlay'];
+  let selectedCharacter = 'zun', selectedMap = 'twitch', selectedPool = '', selectedSkinCharacter = 'all', selectedFeedbackFiles = [], mode = 'menu', engine, lastMessage = '', toastTimer = 0;
   function show(id) { overlays.forEach(x => { const el=$(x); if(el)el.classList.toggle('hidden',x!==id); }); }
   function hideOverlays() { overlays.forEach(x => { const el=$(x); if(el)el.classList.add('hidden'); }); }
   function formatTime(value) { const sec=Math.floor(value),min=Math.floor(sec/60);return String(min).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); }
@@ -142,17 +142,36 @@
     const profile=GameMeta.getProfile();
     const skins=window.TCSCloud?.getSkins?.() || [];
     const characters=GameMeta.getContent().cards;
-    const tokenEntries=Object.entries(profile.duplicateTokens||{});
-    const totalTokens=tokenEntries.reduce((sum,[,value])=>sum+Number(value||0),0);
+    const summary=$('skinFragmentSummary');
+    const filters=$('skinCharacterFilters');
+    const totalTokens=Object.values(profile.duplicateTokens||{}).reduce((sum,value)=>sum+Number(value||0),0);
+    const ownedCount=Object.values(profile.ownedSkins||{}).filter(Boolean).length;
     $('skinTokenTotal').textContent=totalTokens.toLocaleString('zh-TW');
-    const summary=$('skinFragmentSummary'); summary.innerHTML='';
-    characters.forEach(character=>{
-      const count=Number(profile.duplicateTokens?.[character.id]||0);
-      const item=createEl('span','skin-token-chip',`${character.name}：${count} 碎片`);
-      summary.appendChild(item);
-    });
-    if(!skins.length){addEmpty(container,'目前沒有上架外觀；管理員上架後會顯示在這裡。');return;}
-    skins.forEach(skin=>{
+    if(summary){
+      summary.innerHTML='';
+      characters.forEach(character=>{
+        const count=Number(profile.duplicateTokens?.[character.id]||0);
+        const item=createEl('div','skin-token-card');
+        item.append(createEl('span','skin-token-avatar',character.name.slice(0,1)),createEl('span','skin-token-name',character.name),createEl('small','skin-token-caption','專屬碎片'),createEl('b','skin-token-count',String(count)));
+        summary.appendChild(item);
+      });
+    }
+    if(filters){
+      filters.innerHTML='';
+      const addFilter=(id,label,count)=>{
+        const suffix='（'+count+'）';
+        const button=createEl('button',selectedSkinCharacter===id?'skin-filter active':'skin-filter',label+suffix);
+        button.type='button';button.dataset.skinFilter=id;filters.appendChild(button);
+      };
+      addFilter('all','全部外觀',skins.length);
+      characters.forEach(character=>addFilter(character.id,character.name,skins.filter(skin=>skin.character_key===character.id).length));
+    }
+    const status=$('skinCollectionStatus');
+    if(status)status.textContent='上架 '+skins.length+' 款｜已擁有 '+ownedCount+' 款';
+    const visibleSkins=skins.filter(skin=>selectedSkinCharacter==='all'||skin.character_key===selectedSkinCharacter);
+    if(!skins.length){addEmpty(container,'目前沒有上架外觀。管理員上架後，外觀會自動出現在這裡。');return;}
+    if(!visibleSkins.length){addEmpty(container,'這名角色目前沒有上架外觀，請切換其他角色分類。');return;}
+    visibleSkins.forEach(skin=>{
       const character=characters.find(card=>card.id===skin.character_key) || {name:skin.character_key};
       const available=Number(profile.duplicateTokens?.[skin.character_key]||0);
       const cost=Math.max(1,Number(skin.duplicate_cost)||5);
@@ -160,16 +179,18 @@
       const equipped=profile.equippedSkins?.[skin.character_key]===skin.id;
       const card=createEl('article','skin-card');
       const art=createEl('div','skin-art');
-      const image=createEl('img','');image.src=skin.image_url;image.alt=skin.name;image.loading='lazy';image.draggable=false;art.appendChild(image);
+      const image=createEl('img','');image.src=skin.image_url||'';image.alt=skin.name;image.loading='lazy';image.draggable=false;
+      image.onerror=()=>{art.innerHTML='';art.appendChild(createEl('span','skin-art-fallback','NO IMAGE'));};
+      art.appendChild(image);
       const info=createEl('div','skin-info');
-      info.append(createEl('b','',skin.name),createEl('small','',`角色：${character.name}`),createEl('p','',skin.description||'角色限定外觀。'),createEl('small','',`需求：${cost} 碎片｜目前：${available}`));
-      const action=createEl('button',equipped?'skin-equipped':'soft-button',equipped?'已裝備':owned?'裝備外觀':`兌換外觀（${cost}）`);
+      const state=createEl('span',equipped?'skin-state equipped':owned?'skin-state owned':'skin-state available',equipped?'EQUIPPED':owned?'OWNED':'EXCHANGE');
+      info.append(state,createEl('b','',skin.name),createEl('small','', '角色：'+character.name),createEl('p','',skin.description||'角色限定外觀。'),createEl('small','', '需求：'+cost+' 碎片｜目前：'+available));
+      const action=createEl('button',equipped?'skin-equipped':'skin-action',equipped?'已裝備':owned?'裝備外觀':'兌換外觀（'+cost+'）');
       action.type='button';action.disabled=equipped||(!owned&&available<cost);
       if(!owned)action.dataset.redeemSkin=skin.id;else if(!equipped)action.dataset.equipSkin=skin.id;
       info.appendChild(action);card.append(art,info);container.appendChild(card);
     });
   }
-
   function renderEvents() {
     const container=$('eventList');container.innerHTML='';
     const events=window.TCSCloud?.getEvents?.() || GameMeta.activeEvents();
@@ -199,7 +220,52 @@
     updateCurrency();
   }
   function renderAllMeta() { updateCurrency();renderHomeSummary();renderGacha();renderEvents();renderSkins(); }
-  function openPage(id) { if(engine&&(mode==='playing'||mode==='paused'||mode==='level'))return;setMode('menu');renderAllMeta();show(id); }
+  async function refreshFeedbackAccount() {
+    const status=$('feedbackAccountStatus'),button=$('feedbackLoginButton');
+    if(!status||!button)return;
+    try{
+      const user=await TCSCloud.getSessionUser();
+      if(user){
+        status.textContent='已登入：'+(user.email||'Google 帳號');
+        status.classList.add('is-signed-in');button.textContent='已登入，可送出回報';button.disabled=true;
+      }else{
+        status.textContent='尚未登入 Google 帳號';
+        status.classList.remove('is-signed-in');button.textContent='使用 Google 登入';button.disabled=false;
+      }
+    }catch(error){status.textContent='無法確認登入狀態，請重新整理頁面。';button.disabled=false;}
+  }
+  function renderFeedbackFiles() {
+    const box=$('feedbackFileList');if(!box)return;
+    box.innerHTML='';
+    if(!selectedFeedbackFiles.length){box.classList.remove('has-files');return;}
+    box.classList.add('has-files');
+    selectedFeedbackFiles.forEach((file,index)=>{
+      const row=createEl('div','feedback-file-item');
+      const details=createEl('span','feedback-file-details');
+      const size=file.size>=1024*1024?(file.size/1024/1024).toFixed(1)+' MB':Math.max(1,Math.round(file.size/1024))+' KB';
+      details.append(createEl('b','',file.name),createEl('small','',size));
+      const remove=createEl('button','feedback-file-remove','移除');remove.type='button';remove.dataset.removeFeedbackFile=String(index);
+      row.append(details,remove);box.appendChild(row);
+    });
+  }
+  function addFeedbackFiles(fileList) {
+    const merged=[...selectedFeedbackFiles];
+    Array.from(fileList||[]).forEach(file=>{
+      if(!merged.some(old=>old.name===file.name&&old.size===file.size&&old.lastModified===file.lastModified))merged.push(file);
+    });
+    if(merged.length>5)toast('一次最多附加 5 個檔案。');
+    const limited=merged.slice(0,5);
+    const oversized=limited.filter(file=>file.size>20*1024*1024);
+    if(oversized.length)toast('每個附件大小上限為 20 MB：'+oversized.map(file=>file.name).join('、'));
+    selectedFeedbackFiles=limited.filter(file=>file.size<=20*1024*1024);
+    renderFeedbackFiles();
+    $('feedbackAttachmentHint').textContent=selectedFeedbackFiles.length?'已選擇 '+selectedFeedbackFiles.length+' / 5 個附件。':'尚未選擇附件。';
+  }
+  function openPage(id) {
+    if(engine&&(mode==='playing'||mode==='paused'||mode==='level'))return;
+    setMode('menu');renderAllMeta();show(id);
+    if(id==='feedbackOverlay')refreshFeedbackAccount();
+  }
   function syncManagedCharacters() {
     const cards = GameMeta.getContent().cards;
     cards.forEach(card => {
@@ -276,19 +342,39 @@
     });
     $('feedbackForm').addEventListener('submit',async event=>{
       event.preventDefault();
-      const files=[...($('feedbackFiles').files||[])];
+      const files=[...selectedFeedbackFiles];
       if(files.length>5){toast('一次最多附加 5 個檔案。');return;}
       if(files.some(file=>file.size>20*1024*1024)){toast('每個附件大小上限為 20 MB。');return;}
+      if(!$('feedbackSubject').value.trim()||!$('feedbackMessage').value.trim()){toast('請填寫回報主旨與詳細內容。');return;}
       $('sendFeedbackButton').disabled=true;$('sendFeedbackButton').textContent='正在送出……';
       try{
-        const result=await TCSCloud.submitFeedback($('feedbackSubject').value,$('feedbackMessage').value,files);
+        const category=$('feedbackCategory')?.value||'其他';
+        const subject='['+category+'] '+$('feedbackSubject').value.trim();
+        const result=await TCSCloud.submitFeedback(subject,$('feedbackMessage').value,files);
         if(result.needsLogin){toast(result.message);await TCSCloud.signIn();return;}
         if(!result.ok){toast(result.message||'送出失敗。');return;}
-        $('feedbackForm').reset();$('feedbackAttachmentHint').textContent=result.message;
+        $('feedbackForm').reset();selectedFeedbackFiles=[];renderFeedbackFiles();$('feedbackMessageCount').textContent='0';$('feedbackAttachmentHint').textContent=result.message;
         toast(result.message);openPage('homeOverlay');
       }catch(error){toast(error.message||'意見送出失敗。');}
-      finally{$('sendFeedbackButton').disabled=false;$('sendFeedbackButton').textContent='送出意見';}
+      finally{$('sendFeedbackButton').disabled=false;$('sendFeedbackButton').textContent='送出意見回報';}
     });
+    $('feedbackLoginButton').addEventListener('click',async()=>{try{await TCSCloud.signIn();}catch(error){toast(error.message||'Google 登入失敗。');}});
+    $('feedbackMessage').addEventListener('input',()=>{$('feedbackMessageCount').textContent=String($('feedbackMessage').value.length);});
+    $('feedbackFiles').addEventListener('change',event=>{addFeedbackFiles(event.target.files);event.target.value='';});
+    $('feedbackFileList').addEventListener('click',event=>{
+      const button=event.target.closest('[data-remove-feedback-file]');if(!button)return;
+      selectedFeedbackFiles.splice(Number(button.dataset.removeFeedbackFile),1);renderFeedbackFiles();
+      $('feedbackAttachmentHint').textContent=selectedFeedbackFiles.length?'已選擇 '+selectedFeedbackFiles.length+' / 5 個附件。':'尚未選擇附件。';
+    });
+    const dropzone=$('feedbackDropzone');
+    dropzone.addEventListener('dragover',event=>{event.preventDefault();dropzone.classList.add('dragging');});
+    dropzone.addEventListener('dragleave',()=>dropzone.classList.remove('dragging'));
+    dropzone.addEventListener('drop',event=>{event.preventDefault();dropzone.classList.remove('dragging');addFeedbackFiles(event.dataTransfer.files);});
+    $('skinCharacterFilters').addEventListener('click',event=>{
+      const button=event.target.closest('[data-skin-filter]');if(!button)return;
+      selectedSkinCharacter=button.dataset.skinFilter;renderSkins();
+    });
+    refreshFeedbackAccount();
     $('eventList').addEventListener('click',async event=>{
       const button=event.target.closest('[data-claim-event]'); if(!button)return;
       button.disabled=true;
