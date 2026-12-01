@@ -1,54 +1,87 @@
-/* 像素美術資源載入器：將 ZIP 地圖與角色參考素材、生成動畫及敵人圖接入遊戲。 */
+/* 像素美術資源載入器：ZIP 地圖、角色狀態圖、技能圖示、普通敵人與 Boss。 */
 (() => {
   'use strict';
 
-  const base = 'assets';
+  const path = (value) => `assets/${value}`;
   const states = ['idle', 'attack', 'skill1', 'skill2', 'skill3'];
-  const TCSArt = {
+  const files = {
     characters: {
-      zun: {
-        skillIcon: `${base}/characters/zun/skill-icon.webp`,
-        animations: Object.fromEntries(states.map(state => [state, `${base}/characters/zun/${state}.webp`]))
-      },
-      fire: {
-        skillIcon: `${base}/characters/fire/skill-icon.webp`,
-        animations: Object.fromEntries(states.map(state => [state, `${base}/characters/fire/${state}.webp`]))
-      },
-      mai: {
-        skillIcon: `${base}/characters/mai/skill-icon.webp`,
-        animations: Object.fromEntries(states.map(state => [state, `${base}/characters/mai/${state}.webp`]))
-      }
+      zun: { skillIcon: path('characters/zun/skill-icon.webp'), animations: Object.fromEntries(states.map(s => [s, path(`characters/zun/${s}.webp`)])) },
+      fire: { skillIcon: path('characters/fire/skill-icon.webp'), animations: Object.fromEntries(states.map(s => [s, path(`characters/fire/${s}.webp`)])) },
+      mai: { skillIcon: path('characters/mai/skill-icon.webp'), animations: Object.fromEntries(states.map(s => [s, path(`characters/mai/${s}.webp`)])) }
     },
     maps: {
-      twitch: `${base}/maps/twitch.webp`,
-      threads: `${base}/maps/threads.webp`,
-      yt: `${base}/maps/yt.webp`
+      twitch: path('maps/twitch.webp'),
+      threads: path('maps/threads.webp'),
+      yt: path('maps/yt.webp')
     },
     enemies: {
-      threads: `${base}/enemies/threads.webp`,
-      ytMaster: `${base}/enemies/yt-master.webp`,
-      dcKid: `${base}/enemies/dc-kid.webp`,
-      igKid: `${base}/enemies/ig-kid.webp`,
-      qingqing: `${base}/enemies/boss-qingqing.webp`,
-      gullWrecker: `${base}/enemies/boss-gull-wrecker.webp`,
-      deadStudent: `${base}/enemies/boss-dead-student.webp`
+      threads: path('enemies/threads.webp'),
+      ytMaster: path('enemies/yt-master.webp'),
+      dcKid: path('enemies/dc-kid.webp'),
+      igKid: path('enemies/ig-kid.webp'),
+      qingqing: path('enemies/boss-qingqing.webp'),
+      gullWrecker: path('enemies/boss-gull-wrecker.webp'),
+      deadStudent: path('enemies/boss-dead-student.webp')
     }
   };
 
+  const TCSArt = { characters: {}, maps: {}, enemies: {}, loadedFromPack: false };
   window.TCSArt = TCSArt;
+  window.TCSArtBlobUrls = window.TCSArtBlobUrls || [];
 
-  for (const [id, art] of Object.entries(TCSArt.characters)) {
-    const character = window.CreatorData?.characters?.[id];
-    if (character) character.animations = { ...(character.animations || {}), ...art.animations };
+  async function loadPackedAssets() {
+    if (!window.JSZip) return false;
+    const response = await fetch('assets/pixel-art-pack.zip', { cache: 'no-store' });
+    if (!response.ok) return false;
+    const zip = await window.JSZip.loadAsync(await response.arrayBuffer());
+
+    async function createImageUrl(entryPath) {
+      const entry = zip.file(entryPath);
+      if (!entry) return entryPath;
+      const bytes = await entry.async('uint8array');
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
+      window.TCSArtBlobUrls.push(url);
+      return url;
+    }
+
+    for (const [id, data] of Object.entries(files.characters)) {
+      const animations = {};
+      for (const state of states) animations[state] = await createImageUrl(data.animations[state]);
+      TCSArt.characters[id] = {
+        animations,
+        skillIcon: await createImageUrl(data.skillIcon)
+      };
+    }
+    for (const [id, entryPath] of Object.entries(files.maps)) {
+      TCSArt.maps[id] = await createImageUrl(entryPath);
+    }
+    for (const [id, entryPath] of Object.entries(files.enemies)) {
+      TCSArt.enemies[id] = await createImageUrl(entryPath);
+    }
+    TCSArt.loadedFromPack = true;
+    return true;
   }
-  for (const [id, src] of Object.entries(TCSArt.maps)) {
-    if (window.MapData?.maps?.[id]) window.MapData.maps[id].background = src;
-  }
-  if (window.EnemyData) {
-    for (const [id, src] of Object.entries(TCSArt.enemies)) {
-      if (EnemyData.normal[id]) EnemyData.normal[id].sprite = src;
-      const boss = EnemyData.bosses?.find(item => item.id === id);
-      if (boss) boss.sprite = src;
+
+  function applyManifest() {
+    for (const [id, art] of Object.entries(files.characters)) {
+      const loaded = TCSArt.characters[id] || art;
+      const character = window.CreatorData?.characters?.[id];
+      if (character) {
+        character.animations = { ...(character.animations || {}), ...(loaded.animations || art.animations) };
+        character.skillIcon = loaded.skillIcon || art.skillIcon;
+      }
+    }
+    for (const [id, entryPath] of Object.entries(files.maps)) {
+      if (window.MapData?.maps?.[id]) window.MapData.maps[id].background = TCSArt.maps[id] || entryPath;
+    }
+    if (window.EnemyData) {
+      for (const [id, entryPath] of Object.entries(files.enemies)) {
+        const sprite = TCSArt.enemies[id] || entryPath;
+        if (EnemyData.normal[id]) EnemyData.normal[id].sprite = sprite;
+        const boss = EnemyData.bosses?.find(item => item.id === id);
+        if (boss) boss.sprite = sprite;
+      }
     }
   }
 
@@ -70,7 +103,7 @@
       for (const id of ['zun', 'fire', 'mai']) {
         const image = document.createElement('img');
         image.className = `home-character-art home-character-${id}`;
-        image.src = TCSArt.characters[id].animations.idle;
+        image.src = TCSArt.characters[id]?.animations?.idle || files.characters[id].animations.idle;
         image.alt = ({ zun: '尊', fire: '放火', mai: '歐麥麥麥' })[id];
         image.draggable = false;
         home.appendChild(image);
@@ -84,7 +117,7 @@
       const icon = document.createElement('img');
       icon.className = 'tcs-skill-icon';
       icon.alt = '初始武器圖示';
-      icon.src = TCSArt.characters.zun.skillIcon;
+      icon.src = TCSArt.characters.zun?.skillIcon || files.characters.zun.skillIcon;
       basicSkill.parentElement.insertBefore(icon, basicSkill);
     }
 
@@ -107,9 +140,16 @@
     document.head.appendChild(style);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountArt, { once: true });
-  } else {
-    mountArt();
-  }
+  window.TCSArtReady = (async () => {
+    try {
+      await loadPackedAssets();
+    } catch (error) {
+      console.warn('[TCSArt] 素材 ZIP 載入失敗，改用直接路徑：', error);
+    }
+    applyManifest();
+    const start = () => mountArt();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+    else start();
+    return TCSArt.loadedFromPack;
+  })();
 })();
