@@ -1,7 +1,6 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const STARTER_IDS = new Set(['zun', 'fire', 'mai']);
   let sb = null;
   let availableCharacters = [];
   let events = [];
@@ -122,6 +121,7 @@
     poolNotes = new Map((poolNoteResult.data || []).map(row => [row.pool_id,row.note]));
     const links = relationResult.data || [], catalogue = characterResult.data || [];
     availableCharacters = catalogue;
+    renderSkinCharacterOptions();
     skins = skinResult.data || [];
     feedback = feedbackResult.data || [];
     feedbackAttachments = new Map();
@@ -213,6 +213,20 @@
       toast(id ? '卡池已更新。' : '卡池已發布。'); resetPoolForm(); await loadAll();
     } catch (error) { toast(error.message || '卡池儲存失敗。'); }
   }
+  function renderSkinCharacterOptions(selected = $('skinCharacter')?.value) {
+    const select=$('skinCharacter');
+    if(!select)return;
+    select.innerHTML='';
+    availableCharacters.forEach(character=>{
+      const option=document.createElement('option');
+      option.value=character.character_key;
+      option.textContent=character.display_name;
+      select.appendChild(option);
+    });
+    if(selected && availableCharacters.some(character=>character.character_key===selected)) select.value=selected;
+    else if(availableCharacters.length) select.value=availableCharacters[0].character_key;
+  }
+
   function renderSkins() {
     const box = $('skinAdminList'); box.innerHTML = '';
     if (!skins.length) { box.appendChild(make('div','empty-state','目前尚未建立外觀。')); return; }
@@ -272,7 +286,7 @@
 
   function editSkin(id) {
     const item = skins.find(row => row.id === id); if (!item) return;
-    $('skinId').value=item.id; $('skinCharacter').value=item.character_key;
+    $('skinId').value=item.id; renderSkinCharacterOptions(item.character_key); $('skinCharacter').value=item.character_key;
     $('skinName').value=item.name; $('skinDescription').value=item.description || '';
     $('skinCost').value=String(item.duplicate_cost || 5); $('skinOrder').value=String(item.sort_order || 0);
     $('skinImageUrl').value=item.image_url || ''; $('skinEnabled').checked=!!item.enabled;
