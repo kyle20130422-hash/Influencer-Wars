@@ -171,6 +171,7 @@
   }
   async function init() {
     try { await TCSCloud.init(); await TCSCloud.refreshPublicContent(); } catch (error) { console.warn('[TCSCloud] 雲端內容載入失敗：',error); }
+    try { await window.TCSArtReady; } catch (error) { console.warn('[TCSArt] 美術資源初始化失敗：',error); }
     syncManagedCharacters();
     engine=new GameEngine($('gameCanvas'),{onUpdate:updateHud,onLevelUp:openUpgrade,onFinish:finish});engine.render();renderAllMeta();show('homeOverlay');
     $('chooseCharacterButton').addEventListener('click',()=>show('selectOverlay'));
