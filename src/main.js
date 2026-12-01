@@ -36,6 +36,9 @@
     const char=CreatorData.characters[state.characterId],initial=CreatorData.skills[char.initialSkill];
     const initialLevel=p.weaponLevels?.[char.initialSkill]||p.skills[char.initialSkill]||1;
     $('basicSkillText').textContent=(p.evolvedWeapons?.[char.initialSkill]?(initial.evolutionName||initial.name):initial.name)+' Lv.'+initialLevel;
+    const skillIcon=$('basicSkillText').parentElement?.querySelector('.tcs-skill-icon');
+    const art=window.TCSArt?.characters?.[state.characterId];
+    if(skillIcon&&art?.skillIcon&&skillIcon.getAttribute('src')!==art.skillIcon)skillIcon.src=art.skillIcon;
     const weaponLines=[];
     for(const id of char.skills){const skill=CreatorData.skills[id],lv=p.weaponLevels?.[id]||0;if(skill.weapon&&lv>0){const evolved=!!p.evolvedWeapons?.[id];weaponLines.push(evolved?`${skill.evolutionName||skill.name} MAX`:`${skill.name} Lv.${lv}/7`);}}
     $('weaponProgressText').textContent=weaponLines.join('｜')||'尚未取得其他武器';
@@ -72,7 +75,7 @@
   function addEmpty(container,text) { container.appendChild(createEl('div','empty-state',text)); }
   function formatDate(value) { if(!value)return '不限時間';const date=new Date(value);return Number.isNaN(date.getTime())?'不限時間':date.toLocaleString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
   function addCardArtwork(container,card) {
-    const src=card.animations?.idle || '';
+    const src=card.animations?.idle || window.TCSArt?.characters?.[card.id]?.animations?.idle || '';
     if(src){const img=document.createElement('img');img.src=src;img.alt=card.name;container.appendChild(img);}
     else container.appendChild(createEl('span','card-initial',card.name.slice(0,1)));
   }
@@ -144,14 +147,16 @@
       if (!character) return;
       character.name = card.name;
       character.stats = { ...character.stats, ...(card.stats || {}) };
-      character.animations = { ...(card.animations || {}) };
+      const builtInAnimations = character.animations || window.TCSArt?.characters?.[card.id]?.animations || {};
+      const managedAnimations = Object.fromEntries(Object.entries(card.animations || {}).filter(([, value]) => String(value || '').trim()));
+      character.animations = { ...builtInAnimations, ...managedAnimations };
       const button = document.querySelector(`[data-character="${card.id}"]`);
       if (button) {
         const title = button.querySelector('h3');
         if (title) title.textContent = card.name;
         const portrait = button.querySelector('.character-placeholder');
         if (portrait) {
-          const idle = card.animations?.idle || '';
+          const idle = character.animations?.idle || '';
           if (idle) {
             let image = portrait.querySelector('img');
             if (!image) { portrait.textContent = ''; image = document.createElement('img'); image.alt = card.name; image.className = 'character-select-sprite'; portrait.appendChild(image); }
