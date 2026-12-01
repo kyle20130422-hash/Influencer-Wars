@@ -15,7 +15,7 @@ window.GameMeta = (() => {
     try { localStorage.setItem(key, JSON.stringify(value)); return true; }
     catch (_) { return false; }
   };
-  const defaultProfile = () => ({ currency: 0, totalClears: 0, inventory: {}, duplicateTokens: {}, ownedSkins: {}, equippedSkins: {}, eventProgress: {}, claimedEvents: [], drawHistory: [] });
+  const defaultProfile = () => ({ currency: 0, totalClears: 0, inventory: { zun:1, fire:1, mai:1 }, duplicateTokens: {}, ownedSkins: {}, equippedSkins: {}, eventProgress: {}, claimedEvents: [], drawHistory: [] });
   const builtInCharacters = () => [
     { id:'zun', name:'尊', stats:{ cooldowns:[0.62,7.5,19], attack:125, hp:100, speed:205, recovery:0 } },
     { id:'fire', name:'放火', stats:{ cooldowns:[0.95,1.75,24], attack:100, hp:100, speed:205, recovery:0 } },
@@ -62,6 +62,7 @@ window.GameMeta = (() => {
     profile.currency = Math.max(0, Number(profile.currency) || 0);
     profile.totalClears = Math.max(0, Number(profile.totalClears) || 0);
     profile.inventory = profile.inventory && typeof profile.inventory === 'object' ? profile.inventory : {};
+    ['zun','fire','mai'].forEach(id => { if (!Object.prototype.hasOwnProperty.call(profile.inventory,id)) profile.inventory[id] = 1; });
     profile.duplicateTokens = profile.duplicateTokens && typeof profile.duplicateTokens === 'object' ? profile.duplicateTokens : {};
     profile.ownedSkins = profile.ownedSkins && typeof profile.ownedSkins === 'object' ? profile.ownedSkins : {};
     profile.equippedSkins = profile.equippedSkins && typeof profile.equippedSkins === 'object' ? profile.equippedSkins : {};
