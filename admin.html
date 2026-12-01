@@ -38,6 +38,7 @@
           <label>活動主題<input id="eventTitle" maxlength="120" required placeholder="輸入活動主題"></label>
           <label>活動獎勵（小奇點）<input id="eventReward" type="number" min="0" max="1000000" step="1" required value="200" placeholder="輸入小奇點數量"></label>
           <label class="span-two">活動說明<textarea id="eventDescription" maxlength="4000" rows="3" placeholder="所有玩家都看得到"></textarea></label>
+          <label class="span-two">活動頁橫幅（支援 PNG／JPG／WebP／GIF）<input id="eventBannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><input id="eventBannerUrl" type="hidden"><small class="field-hint">可上傳動態 GIF；玩家開啟活動頁時會顯示。</small></label>
           <label>開始時間<input id="eventStarts" type="datetime-local" required></label>
           <label>結束時間<input id="eventEnds" type="datetime-local" required></label>
           <label class="span-two">管理員備註<textarea id="eventNote" maxlength="4000" rows="2" placeholder="只有管理員能查看，玩家端不會取得這份資料"></textarea></label>
@@ -53,14 +54,40 @@
           <label>卡池主題<input id="poolTitle" maxlength="120" required placeholder="輸入卡池主題"></label>
           <label>卡池獎勵<input id="poolReward" maxlength="500" placeholder="例如：限定抽卡、額外小奇點"></label>
           <label class="span-two">卡池說明<textarea id="poolDescription" maxlength="4000" rows="3" placeholder="所有玩家都看得到"></textarea></label>
+          <label class="span-two">抽卡頁橫幅（支援 PNG／JPG／WebP／GIF）<input id="poolBannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><input id="poolBannerUrl" type="hidden"><small class="field-hint">可上傳動態 GIF；玩家開啟抽卡頁時會顯示。</small></label>
           <label>開始時間<input id="poolStarts" type="datetime-local" required></label>
           <label>結束時間<input id="poolEnds" type="datetime-local" required></label>
           <label class="span-two">卡池角色（勾選加入，可複選）<div id="poolCharacterPicker" class="checkbox-picker"><span class="muted">正在載入角色名單……</span></div><small class="field-hint">只有勾選的角色會加入此卡池；所有入選角色的抽中機率完全平均，不設稀有度或額外權重。</small></label>
           <label class="span-two">管理員備註<textarea id="poolNote" maxlength="4000" rows="2" placeholder="只有管理員能查看，玩家端不會取得這份資料"></textarea></label>
           <div class="form-actions span-two"><button class="primary" id="savePoolButton" type="submit">新增卡池</button><button id="cancelPoolEdit" class="soft-button hidden" type="button">取消編輯</button></div>
         </form>
-        <p class="field-hint">初始贈送的「尊、放火、歐麥麥麥」不會出現在卡池選項。未來遊戲加入新角色後，會自動同步到此清單。</p>
+        <p class="field-hint">包含初始角色「尊、放火、歐麥麥麥」與後續新增角色；勾選的角色都會等機率出現。</p>
         <div id="poolAdminList" class="admin-item-list"><div class="empty-state">尚未載入卡池。</div></div>
+      </section>
+      <section class="admin-section-card">
+        <div class="section-heading"><h2>角色外觀管理</h2><small>重複角色轉成該角色的外觀碎片</small></div>
+        <p class="field-hint">玩家每抽到已持有的角色一次，就獲得 1 個該角色的外觀碎片。你可以設定外觀名稱、預覽圖片／GIF 與所需碎片；初始三位角色也能建立外觀。</p>
+        <form id="skinForm" class="admin-form-grid">
+          <input id="skinId" type="hidden">
+          <input id="skinImageUrl" type="hidden">
+          <label>所屬角色<select id="skinCharacter" required>
+            <option value="zun">尊</option><option value="fire">放火</option><option value="mai">歐麥麥麥</option>
+          </select></label>
+          <label>外觀名稱<input id="skinName" maxlength="120" required placeholder="例如：星夜戰裝"></label>
+          <label>兌換碎片數量<input id="skinCost" type="number" min="1" max="5000" step="1" value="5" required></label>
+          <label>顯示順序<input id="skinOrder" type="number" min="0" max="10000" step="1" value="0"></label>
+          <label class="span-two">外觀說明<textarea id="skinDescription" maxlength="1000" rows="2" placeholder="外觀描述"></textarea></label>
+          <label class="span-two">外觀圖片／動態 GIF<input id="skinImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required><small class="field-hint">圖片會在玩家的外觀收藏與兌換頁顯示。</small></label>
+          <label class="check-label"><input id="skinEnabled" type="checkbox" checked>上架中</label>
+          <div class="form-actions span-two"><button class="primary" id="saveSkinButton" type="submit">新增外觀</button><button id="cancelSkinEdit" class="soft-button hidden" type="button">取消編輯</button></div>
+        </form>
+        <div id="skinAdminList" class="admin-item-list"><div class="empty-state">尚未載入外觀。</div></div>
+      </section>
+
+      <section class="admin-section-card">
+        <div class="section-heading"><h2>玩家意見箱</h2><small>玩家送出的文字與附件會集中顯示在這裡</small></div>
+        <p class="field-hint">支援圖片、GIF、ZIP、7Z、PDF、文字及 Office 文件；附件由私人儲存區保護，只有管理員可以下載。</p>
+        <div id="feedbackAdminList" class="admin-item-list"><div class="empty-state">尚未載入意見。</div></div>
       </section>
       <footer class="admin-footer"><span>台灣創作者生存戰｜雲端活動與卡池管理</span><a href="index.html">回到遊戲</a></footer>
     </div>
