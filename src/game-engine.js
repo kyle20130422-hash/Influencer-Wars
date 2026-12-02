@@ -114,6 +114,11 @@ const PIXEL_ENEMY_ART = {
     ]
   }
 };
+const PIXEL_ENEMY_PALETTE = {
+  K:'#192033',R:'#b84f72',H:'#702b43',S:'#efb6a9',W:'#fff0d7',
+  C:'#75b6d9',B:'#47789f',G:'#edc86e',V:'#8067b0',P:'#df8caf',
+  Y:'#d8b65e'
+};
 window.GameEngine = class GameEngine {
   constructor(canvas, callbacks={}) {
     this.canvas=canvas;
@@ -522,18 +527,13 @@ window.GameEngine = class GameEngine {
     const cell=e.boss?4:3;
     const cols=Math.max(...rows.map(row=>row.length));
     const width=cols*cell,height=rows.length*cell;
-    const palette={
-      K:'#192033',R:'#b84f72',H:'#702b43',S:'#efb6a9',W:'#fff0d7',
-      C:'#75b6d9',B:'#47789f',G:'#edc86e',V:'#8067b0',P:'#df8caf',
-      Y:'#d8b65e'
-    };
     for(let y=0;y<rows.length;y++){
-      const row=rows[y];
+      const row=rows[y],rowOffset=(cols-row.length)/2;
       for(let x=0;x<row.length;x++){
-        const color=palette[row[x]];
+        const color=PIXEL_ENEMY_PALETTE[row[x]];
         if(!color)continue;
         ctx.fillStyle=color;
-        ctx.fillRect(-width/2+x*cell,-height/2+y*cell,cell,cell);
+        ctx.fillRect(-width/2+(rowOffset+x)*cell,-height/2+y*cell,cell,cell);
       }
     }
     return {width,height};
