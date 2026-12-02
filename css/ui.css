@@ -443,3 +443,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #e9c56d!important;outl
   .panel,.light-panel,.home-shell{box-shadow:4px 4px 0 #050a16!important}
   .stage{border-width:2px!important}
 }
+
+/* 嚴格像素邊緣：不保留圓角元件或向量柔化效果 */
+*{border-radius:0!important}
+svg{shape-rendering:crispEdges;image-rendering:pixelated}
+#homeOverlay{background-image:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 6px),repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 6px),linear-gradient(180deg,#0c1429,#111d37)!important}
+#eventsOverlay,#gachaOverlay,#selectOverlay,#mapSelectOverlay,#helpOverlay,#upgradeOverlay,#pauseOverlay,#resultOverlay,#skinsOverlay,#feedbackOverlay{
+  background-color:#080f20ed!important;
+  background-image:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 6px),repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 6px)!important;
+}
