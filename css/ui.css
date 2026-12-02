@@ -306,3 +306,140 @@ button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #080d1a}
 /* 修正像素場景前後景圖層尺寸，避免沿用舊版圓形軌道尺寸。 */
 #homeOverlay .home-art-panel:before{width:auto;height:auto;left:0;top:0;transform:none;border:0;border-radius:0}
 #homeOverlay .home-art-panel:after{width:auto;height:22%;left:0;top:auto;right:0;bottom:0;transform:none;border:0;border-top:4px solid #7b8bb9;border-radius:0}
+
+
+/* v1.2 — 全遊戲統一像素美術規範（主畫面、戰鬥、角色、敵人、選單、收藏、活動與意見箱） */
+:root{
+  color-scheme:dark;
+  --bg:#0b1222;--panel:#172440;--panel2:#202f50;--line:#586f9f;
+  --text:#f0f2e3;--muted:#a7b5d2;--accent:#8edacb;--gold:#f0c96c;--danger:#eb8188;
+  font-family:ui-monospace,"Courier New","Noto Sans TC",monospace;
+}
+html,body,#app{
+  background-color:#0b1222!important;
+  color:#eef1e3!important;
+  font-family:ui-monospace,"Courier New","Noto Sans TC",monospace!important;
+  font-synthesis:none;
+  -webkit-font-smoothing:none;
+  text-rendering:geometricPrecision;
+}
+*,*::before,*::after{box-sizing:border-box}
+img,canvas,video,svg{image-rendering:pixelated;image-rendering:crisp-edges}
+button,input,select,textarea{font-family:ui-monospace,"Courier New","Noto Sans TC",monospace!important;border-radius:0!important}
+button{
+  border:2px solid #7188b8!important;
+  border-radius:0!important;
+  box-shadow:3px 3px 0 #050a16!important;
+  transition:background-color .08s,border-color .08s,transform .08s!important;
+}
+button:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 4px 0 #050a16!important}
+button:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 #050a16!important}
+input,select,textarea{
+  border:2px solid #586f9f!important;
+  border-radius:0!important;
+  background:#0d1830!important;
+  color:#f2f0df!important;
+  box-shadow:inset 2px 2px 0 #070e1e!important;
+}
+input:focus,select:focus,textarea:focus{outline:2px solid #e9c56d!important;outline-offset:1px;box-shadow:none!important}
+.topbar{
+  background:#0a1120!important;color:#f1f0dd!important;
+  border-bottom:3px solid #526895!important;box-shadow:0 4px 0 #050a16!important;
+}
+.brand,.brand-name,.brand small{font-family:ui-monospace,"Courier New",monospace!important;color:#f0d78c!important}
+.brand-mark{border-radius:0!important;background:#354b78!important;border:2px solid #95a9d7!important;box-shadow:3px 3px 0 #050a16!important}
+.top-nav-button,.currency-pill{
+  border:2px solid #536a99!important;border-radius:0!important;
+  background:#1a2949!important;color:#e4e9d8!important;box-shadow:2px 2px 0 #050a16!important;
+}
+.stage-wrap{background:#0b1222!important}
+.stage{
+  border:3px solid #596f9e!important;border-radius:0!important;
+  background:#10192c!important;box-shadow:0 0 0 3px #050a16!important;
+}
+.stage canvas{image-rendering:pixelated!important;image-rendering:crisp-edges!important}
+.app-footer{background:#0a1120!important;color:#9eafd0!important;border-top:2px solid #43577f!important}
+.hud-card,.skill-strip>div,.toast{
+  border:2px solid #586f9f!important;border-radius:0!important;
+  background:#101b32ed!important;box-shadow:3px 3px 0 #050a16!important;
+  font-family:ui-monospace,"Courier New",monospace!important;
+}
+.meter{border-radius:0!important;height:9px!important;border:1px solid #667ba7!important}
+.meter i{border-radius:0!important}
+.overlay{
+  background-color:#080f20ed!important;
+  background-image:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 5px)!important;
+  backdrop-filter:none!important;
+}
+.panel,.light-panel,.home-shell,.admin-panel{
+  border:3px solid #6078aa!important;border-radius:0!important;
+  background:#172440!important;color:#eef1e3!important;
+  box-shadow:6px 6px 0 #050a16!important;
+}
+.panel h1,.panel h2,.panel h3,.section-heading h3,.page-heading h2{
+  color:#f3e6bd!important;font-family:ui-monospace,"Courier New","Noto Sans TC",monospace!important;
+  letter-spacing:0!important;text-shadow:2px 2px 0 #060c1b;
+}
+.panel .muted,.panel p,.panel small,.intro,.muted{color:#b5c2dc!important}
+.summary-grid>div,.result-grid>div,.character-card,.upgrade-card,.map-card,
+.event-card,.draw-result-card,.collection-card,.skin-card,.feedback-account-card,
+.feedback-instructions,.feedback-limits,.pixel-form,.admin-form-grid,.admin-item-row,
+.checkbox-picker,.picker-option,.rates-form,.empty-state{
+  border:2px solid #4f6592!important;border-radius:0!important;
+  background:#1b2b4b!important;color:#e9eddf!important;
+  box-shadow:3px 3px 0 #070d1d!important;
+}
+.character-card.selected,.map-card.selected,.picker-option:focus-within{
+  border-color:#e5c46d!important;background:#34466b!important;
+  box-shadow:inset 0 0 0 2px #e5c46d,3px 3px 0 #070d1d!important;
+}
+.character-placeholder,.map-preview,.draw-card-art,.collection-art,.skin-art{
+  border:2px solid #6279a8!important;border-radius:0!important;
+  background-color:#111d35!important;
+  background-image:repeating-linear-gradient(0deg,#ffffff0a 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 4px)!important;
+}
+.home-overlay,#homeOverlay,.home-shell{background-color:#111b33!important}
+.home-shell{border:4px solid #7188bd!important;box-shadow:0 0 0 4px #050a16,0 8px 0 #050a16!important}
+.home-art-panel{
+  border:4px solid #7188bd!important;border-radius:0!important;
+  background-color:#1d2b4a!important;
+  background-image:repeating-linear-gradient(0deg,#ffffff0b 0 1px,transparent 1px 6px),repeating-linear-gradient(90deg,#ffffff09 0 1px,transparent 1px 6px)!important;
+  box-shadow:inset 0 0 0 4px #0b1429,0 6px 0 #050a16!important;
+}
+.home-art-panel:before{border-radius:0!important}
+.home-art-panel:after{border-radius:0!important}
+.home-play-button,.home-secondary-button,.home-help-button,.home-feature,
+.skin-action,.skin-equipped,.feedback-submit-button,.draw-button{
+  border:3px solid #7088b8!important;border-radius:0!important;
+  background:#293e66!important;color:#f0efd9!important;
+  box-shadow:3px 3px 0 #050a16!important;
+}
+.home-play-button,.feedback-submit-button{background:#d5a94e!important;color:#20243a!important;border-color:#f4d98d!important}
+.home-secondary-button{background:#3c5588!important;color:#fff!important;border-color:#91a9dc!important}
+.home-feature{background:#1b2b4b!important}
+.gacha-banner{
+  border:3px solid #7489b8!important;border-radius:0!important;
+  background:#293d66!important;box-shadow:4px 4px 0 #050a16!important;
+}
+.banner-orbit{display:none!important}
+.event-tag,.page-currency,.local-admin-tag,.skin-token-chip,.feedback-ticket-tag{
+  border:2px solid #5a719f!important;border-radius:0!important;
+  background:#283c62!important;color:#f0d88f!important;
+}
+.event-progress,.event-progress i{border-radius:0!important}
+.event-progress{border:1px solid #657ca9;background:#0c1730!important}
+.event-progress i{background:#8ed1bd!important}
+.draw-card-art img,.collection-art img,.skin-art img,.event-banner,.gacha-banner-media,
+.map-preview-art,.character-select-sprite,.home-character-art,.tcs-skill-icon{
+  image-rendering:pixelated!important;image-rendering:crisp-edges!important;
+  filter:none!important;
+}
+.skin-state,.skin-filter,.feedback-file-item,.feedback-dropzone{
+  border-radius:0!important;
+}
+.feedback-file-item,.feedback-dropzone{border:2px solid #526a99!important;background:#142342!important}
+.topbar-note,.home-footer-line,.panel-foot,.feedback-privacy-note{color:#9eafd0!important}
+@media(max-width:600px){
+  .panel,.light-panel,.home-shell{box-shadow:4px 4px 0 #050a16!important}
+  .stage{border-width:2px!important}
+}
