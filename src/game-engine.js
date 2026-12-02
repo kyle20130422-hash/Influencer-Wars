@@ -1,15 +1,150 @@
+const PIXEL_ENEMY_ART = {
+  threads: {
+    rows: [
+      "....KKKKKK....",
+      "...KRRRRRRK...",
+      "..KRRRRRRRRK..",
+      ".KRRRHHHHHRRRK.",
+      ".KRRHSSSSHRRK.",
+      ".KRRHWSWSHRRK.",
+      "..KRRRSSRRRK..",
+      "...KRRRRRRK...",
+      "..KRRKRRKRRK..",
+      ".KKKRRRRRRKKK.",
+      "...KK....KK...",
+      "...KK....KK...",
+      "..KKK....KKK.."
+    ]
+  },
+  ytMaster: {
+    rows: [
+      "....KKKK....",
+      "...KHHHHK...",
+      "..KHHHHHHK..",
+      "..KHHKKHHK..",
+      "..KCCKKCCK..",
+      "...KCCCCK...",
+      "..KKBBCCBBKK..",
+      ".KKBBBBBBBBKK.",
+      ".KBBWBBBBWBBK.",
+      "..KKBBBBBBKK..",
+      "...KKKBBKKK...",
+      "...KK....KK...",
+      "..KKK....KKK.."
+    ]
+  },
+  dcKid: {
+    rows: [
+      "....KKKK....",
+      "...KHHHHK...",
+      "..KHHHHHHK..",
+      ".KHHVVVVHHK.",
+      ".KHVVWWVVHK.",
+      ".KHVVKKVVHK.",
+      "..KHVVVVVHK..",
+      "...KPVVVK...",
+      "..KPPPVPPPK..",
+      ".KKPPPPPPPPKK.",
+      "...KK....KK...",
+      "..KKK....KKK.."
+    ]
+  },
+  igKid: {
+    rows: [
+      "...KKKK...",
+      "..KHHHHK..",
+      ".KHHWWWHK.",
+      ".KHPWKPHK.",
+      "..KPPPPK..",
+      ".KPPPPPPK.",
+      "KPPKPPKPPK",
+      "..KK..KK..",
+      ".KKK..KKK."
+    ]
+  },
+  qingqing: {
+    rows: [
+      "......KKKKKK......",
+      ".....KGGGGGGK.....",
+      "....KGGGGGGGGK....",
+      "...KGGHHHHHHGGK...",
+      "..KGGHSSSSSSHGGK..",
+      "..KGGHSWSSWSHGGK..",
+      "..KGGHSSSSSSHGGK..",
+      "...KGGGSSSSGGGK...",
+      "....KRRRRRRRRK....",
+      "...KRRRRRRRRRRK...",
+      "..KKRRRKKKKRRRKK..",
+      "...KRRK....KRRK...",
+      "...KRRK....KRRK...",
+      "...KKKK....KKKK..."
+    ]
+  },
+  gullWrecker: {
+    rows: [
+      "....KK......KK....",
+      "...KCCK....KCCK...",
+      "..KCCCCK..KCCCCK..",
+      ".KCCCCCCCCCCCCCCK.",
+      "KCCCCCCCCCCCCCCCCK",
+      ".KCCCCCCKKCCCCCCK.",
+      "..KCCCCKKKKCCCCK..",
+      "...KCCKKYYKKCCK...",
+      "....KKKYYYYKKK....",
+      "......KYYYYK......",
+      ".....KYYKKYYK.....",
+      "....KK......KK...."
+    ]
+  },
+  deadStudent: {
+    rows: [
+      ".....KKKKKKKK.....",
+      "....KYYYYYYYYK....",
+      "...KYYHHHHHHYYK...",
+      "..KYYHSSSSSSHYYK..",
+      "..KYYHSWSSWSHYYK..",
+      "...KYYHSSSSSHYYK...",
+      "....KYYYYYYYYK....",
+      "...KKKBBBBBBKKK...",
+      "..KBBKKBBBBKKBBK..",
+      ".KBBBKKBBBBKKBBBK.",
+      ".KBBBBBBBBBBBBBBK.",
+      "..KKBBKK..KKBBKK..",
+      "...KKKK....KKKK..."
+    ]
+  }
+};
 window.GameEngine = class GameEngine {
   constructor(canvas, callbacks={}) {
-    this.canvas=canvas; this.ctx=canvas.getContext('2d'); this.callbacks=callbacks;
+    this.canvas=canvas;
+    this.outputCtx=canvas.getContext('2d');
+    this.pixelCanvas=document.createElement('canvas');
+    this.ctx=this.pixelCanvas.getContext('2d');
+    this.pixelBlock=3;
+    this.callbacks=callbacks;
     this.width=900; this.height=620; this.dpr=1; this.state=null; this.keys={}; this.lastFrame=0; this.raf=0; this.running=false; this.spriteCache=new Map(); this.artCache=new Map();
     this.resize=()=>{
       const r=this.canvas.getBoundingClientRect();
       this.dpr=Math.min(2,window.devicePixelRatio||1);
       this.width=Math.max(320,r.width); this.height=Math.max(280,r.height);
       this.canvas.width=Math.round(this.width*this.dpr); this.canvas.height=Math.round(this.height*this.dpr);
-      this.ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
+      this.pixelCanvas.width=Math.max(1,Math.ceil(this.width/this.pixelBlock));
+      this.pixelCanvas.height=Math.max(1,Math.ceil(this.height/this.pixelBlock));
+      this.ctx.setTransform(1/this.pixelBlock,0,0,1/this.pixelBlock,0,0);
+      this.ctx.imageSmoothingEnabled=false;
+      this.outputCtx=this.canvas.getContext('2d');
+      this.outputCtx.setTransform(1,0,0,1,0,0);
+      this.outputCtx.imageSmoothingEnabled=false;
     };
     window.addEventListener('resize',this.resize); this.resize();
+  }
+  presentPixelFrame(){
+    const out=this.outputCtx;
+    if(!out)return;
+    out.setTransform(1,0,0,1,0,0);
+    out.imageSmoothingEnabled=false;
+    out.clearRect(0,0,this.canvas.width,this.canvas.height);
+    out.drawImage(this.pixelCanvas,0,0,this.canvas.width,this.canvas.height);
   }
   start(characterId,mapId='twitch') {
     const char=CreatorData.characters[characterId];
@@ -202,7 +337,7 @@ window.GameEngine = class GameEngine {
   continueAfterLevel(){const s=this.state;if(!s)return;s.waitingLevel=false;if(s.xp>=s.xpNeed){s.xp-=s.xpNeed;s.level++;s.xpNeed=Math.floor(10+s.level*6.5);s.waitingLevel=true;if(this.callbacks.onLevelUp)this.callbacks.onLevelUp(s);return;}this.resume();}
   finish(win){const s=this.state;if(!s||s.ended)return;s.ended=true;this.stop();if(this.callbacks.onFinish)this.callbacks.onFinish(s,win);}
   render(){
-    const s=this.state,ctx=this.ctx,w=this.width,h=this.height;if(!s){this.drawBackdrop();return;}const p=s.player,c=CreatorData.characters[s.characterId];
+    const s=this.state,ctx=this.ctx,w=this.width,h=this.height;if(!s){this.drawBackdrop();this.presentPixelFrame();return;}const p=s.player,c=CreatorData.characters[s.characterId];
     ctx.save();ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=false;if(s.shake>0)ctx.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);
     const camX=p.x-w/2,camY=p.y-h/2;ctx.translate(-camX,-camY);this.drawWorld(camX,camY,w,h,s.mapId);
     for(const g of s.gems){ctx.fillStyle=g.value>10?'#ffe08c':'#72c9ef';ctx.fillRect(Math.round(g.x-3),Math.round(g.y-3),6,6);ctx.fillStyle='#f4ffff';ctx.fillRect(Math.round(g.x-1),Math.round(g.y-1),2,2);}
@@ -213,8 +348,9 @@ window.GameEngine = class GameEngine {
     for(const e of s.enemies)this.drawEnemy(e);
     for(const q of s.particles){ctx.globalAlpha=Math.max(0,q.life/q.max);ctx.fillStyle=q.color;ctx.fillRect(Math.round(q.x-q.r/2),Math.round(q.y-q.r/2),Math.max(1,q.r),Math.max(1,q.r));}ctx.globalAlpha=1;
     this.drawPlayer(p,c);ctx.restore();
-    const boss=s.enemies.find(e=>e.boss);if(boss){const bw=Math.min(420,w*.62),x=(w-bw)/2,y=h-28;ctx.fillStyle='#0b1119e8';ctx.fillRect(x-9,y-18,bw+18,27);ctx.fillStyle='#f4e6de';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(boss.name+'  ·  特攻對象：'+boss.targetName,w/2,y-7);ctx.fillStyle='#563541';ctx.fillRect(x,y,bw,7);ctx.fillStyle='#e2788c';ctx.fillRect(x,y,bw*Math.max(0,boss.hp/boss.maxHp),7);}
-    if(s.messageTime>0){ctx.save();ctx.globalAlpha=Math.min(1,s.messageTime);ctx.textAlign='center';ctx.font='bold 14px system-ui';const tw=Math.min(w-24,560);ctx.fillStyle='#111820ed';ctx.fillRect((w-tw)/2,58,tw,34);ctx.fillStyle='#ffe2a0';ctx.fillText(s.message,w/2,80,tw-18);ctx.restore();}
+    const boss=s.enemies.find(e=>e.boss);if(boss){const bw=Math.min(420,w*.62),x=(w-bw)/2,y=h-34;ctx.fillStyle='#0b1119e8';ctx.fillRect(x-9,y-30,bw+18,42);ctx.fillStyle='#f4e6de';ctx.font='bold 22px monospace';ctx.textAlign='center';ctx.fillText(boss.name+'  ·  特攻對象：'+boss.targetName,w/2,y-10,bw+4);ctx.fillStyle='#563541';ctx.fillRect(x,y,bw,8);ctx.fillStyle='#e2788c';ctx.fillRect(x,y,bw*Math.max(0,boss.hp/boss.maxHp),8);}
+    if(s.messageTime>0){ctx.save();ctx.globalAlpha=Math.min(1,s.messageTime);ctx.textAlign='center';ctx.font='bold 27px monospace';const tw=Math.min(w-24,560);ctx.fillStyle='#111820ed';ctx.fillRect((w-tw)/2,48,tw,55);ctx.fillStyle='#ffe2a0';ctx.fillText(s.message,w/2,83,tw-18);ctx.restore();}
+    this.presentPixelFrame();
   }
   drawBackdrop(){this.drawWorld(0,0,this.width,this.height,'twitch');}
   hashTile(x,y){let n=Math.imul(x|0,374761393)+Math.imul(y|0,668265263);n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>0;}
@@ -345,27 +481,81 @@ window.GameEngine = class GameEngine {
     ctx.restore();
   }
   drawEnemy(e){
-    const ctx=this.ctx;ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));ctx.globalAlpha=e.flash>0?.48:1;
+    const ctx=this.ctx;
+    ctx.save();
+    ctx.translate(Math.round(e.x),Math.round(e.y));
+    ctx.globalAlpha=e.flash>0?.48:1;
     const sprite=this.getArtImage(e.sprite);
+    let visual={width:e.r*2,height:e.r*2};
     if(sprite){
       const maxSize=e.boss?104:48,sw=sprite.naturalWidth||sprite.width,sh=sprite.naturalHeight||sprite.height;
       const scale=Math.min(maxSize/sw,maxSize/sh),dw=sw*scale,dh=sh*scale;
       ctx.imageSmoothingEnabled=false;
       ctx.drawImage(sprite,-dw/2,-dh/2,dw,dh);
-    }else if(e.boss){
-      ctx.fillStyle=e.color;ctx.fillRect(-e.r,-e.r,e.r*2,e.r*2);ctx.strokeStyle='#ffe8b4';ctx.lineWidth=3;ctx.strokeRect(-e.r-.5,-e.r-.5,e.r*2+1,e.r*2+1);ctx.fillStyle='#1b1720';ctx.fillRect(-7,-4,4,4);ctx.fillRect(3,-4,4,4);
-    }else if(e.type==='threads'){
-      ctx.fillStyle=e.color;ctx.fillRect(-e.r,-e.r,e.r*2,e.r*2);ctx.fillStyle='#401a2b';ctx.fillRect(-e.r-4,-3,4,7);ctx.fillRect(e.r,-3,4,7);
-    }else if(e.type==='ytMaster'){
-      ctx.fillStyle=e.color;ctx.beginPath();ctx.moveTo(0,-e.r);ctx.lineTo(e.r,e.r);ctx.lineTo(-e.r,e.r);ctx.closePath();ctx.fill();ctx.fillStyle='#172536';ctx.fillRect(-4,-2,8,3);
-    }else if(e.type==='dcKid'){
-      ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#20162d';ctx.fillRect(-5,-3,3,3);ctx.fillRect(2,-3,3,3);
+      visual={width:dw,height:dh};
     }else{
-      ctx.fillStyle=e.color;ctx.rotate(Math.PI/4);ctx.fillRect(-e.r*.72,-e.r*.72,e.r*1.44,e.r*1.44);ctx.rotate(-Math.PI/4);ctx.fillStyle='#4a2338';ctx.fillRect(-4,-2,3,3);ctx.fillRect(2,-2,3,3);
+      visual=this.drawPixelEnemy(e)||this.drawGenericPixelEnemy(e);
     }
     ctx.restore();
-    if(e.boss||e.hp<e.maxHp){ctx.fillStyle='#10151d';ctx.fillRect(e.x-e.r,e.y-e.r-8,e.r*2,3);ctx.fillStyle=e.boss?'#f28b8d':'#9bd7b5';ctx.fillRect(e.x-e.r,e.y-e.r-8,e.r*2*Math.max(0,e.hp/e.maxHp),3);}
-    if(e.boss){ctx.save();ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff2d7';ctx.fillText(e.name,e.x,e.y-e.r-14);ctx.restore();}
+    const barW=Math.max(e.r*2,visual.width*.78);
+    const barX=e.x-barW/2;
+    const barY=e.y-visual.height/2-(e.boss?11:7);
+    if(e.boss||e.hp<e.maxHp){
+      ctx.fillStyle='#10151d';
+      ctx.fillRect(barX,barY,barW,4);
+      ctx.fillStyle=e.boss?'#f28b8d':'#9bd7b5';
+      ctx.fillRect(barX,barY,barW*Math.max(0,e.hp/e.maxHp),4);
+    }
+    if(e.boss){
+      ctx.save();
+      ctx.font='bold 18px monospace';
+      ctx.textAlign='center';
+      ctx.fillStyle='#fff2d7';
+      ctx.fillText(e.name,e.x,e.y-visual.height/2-16,barW+60);
+      ctx.restore();
+    }
+  }
+  drawPixelEnemy(e){
+    const art=PIXEL_ENEMY_ART[e.boss?e.bossId:e.type];
+    if(!art||!art.rows?.length)return null;
+    const ctx=this.ctx,rows=art.rows;
+    const cell=e.boss?4:3;
+    const cols=Math.max(...rows.map(row=>row.length));
+    const width=cols*cell,height=rows.length*cell;
+    const palette={
+      K:'#192033',R:'#b84f72',H:'#702b43',S:'#efb6a9',W:'#fff0d7',
+      C:'#75b6d9',B:'#47789f',G:'#edc86e',V:'#8067b0',P:'#df8caf',
+      Y:'#d8b65e'
+    };
+    for(let y=0;y<rows.length;y++){
+      const row=rows[y];
+      for(let x=0;x<row.length;x++){
+        const color=palette[row[x]];
+        if(!color)continue;
+        ctx.fillStyle=color;
+        ctx.fillRect(-width/2+x*cell,-height/2+y*cell,cell,cell);
+      }
+    }
+    return {width,height};
+  }
+  drawGenericPixelEnemy(e){
+    const ctx=this.ctx,cell=3,rows=[
+      "...KKKK...",
+      "..KCCCCK..",
+      ".KCCWWCCK.",
+      ".KCCKKCCK.",
+      "..KCCCCK..",
+      "...KCCK...",
+      "..KK..KK.."
+    ];
+    const width=rows[0].length*cell,height=rows.length*cell;
+    const shade=e.color||'#79a9d8';
+    for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++){
+      const ch=rows[y][x];if(ch==='.')continue;
+      ctx.fillStyle=ch==='K'?'#192033':ch==='W'?'#fff0d7':shade;
+      ctx.fillRect(-width/2+x*cell,-height/2+y*cell,cell,cell);
+    }
+    return {width,height};
   }
   drawZone(z){const ctx=this.ctx;const warning=Math.max(0,Math.min(1,z.warning/.72));ctx.save();ctx.globalAlpha=z.triggered?.14:.10+.18*warning;ctx.fillStyle=z.color;ctx.beginPath();ctx.arc(z.x,z.y,z.radius,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.8;ctx.strokeStyle=z.color;ctx.lineWidth=3;ctx.setLineDash(z.triggered?[]:[7,5]);ctx.beginPath();ctx.arc(z.x,z.y,z.radius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
   drawEffect(fx){const ctx=this.ctx;ctx.save();const alpha=Math.max(0,fx.life/fx.maxLife);ctx.globalAlpha=alpha;
